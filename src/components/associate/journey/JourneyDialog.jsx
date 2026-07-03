@@ -19,6 +19,7 @@ export default function JourneyDialog({
   type,
   mode,
   item,
+  isSaving = false,
 }) {
   const [values, setValues] = useState({});
 
@@ -133,16 +134,19 @@ export default function JourneyDialog({
           <Button
             variant="outline"
             onClick={onClose}
+            disabled={isSaving}
           >
             Cancel
           </Button>
 
-          <Button onClick={handleSave}>
-            {mode === "add"
-              ? type === "opportunity"
-                ? "Add Opportunity"
-                : "Add Training"
-              : "Save Changes"}
+          <Button onClick={handleSave} disabled={isSaving}>
+            {isSaving
+              ? "Saving..."
+              : mode === "add"
+                ? type === "opportunity"
+                  ? "Add Opportunity"
+                  : "Add Training"
+                : "Save Changes"}
           </Button>
         </div>
       </DialogContent>
