@@ -50,6 +50,11 @@ export const columns = [
   {
     accessorKey: "skills",
     header: "Skills & Tech Stack",
+    cell: ({ row }) => {
+      const skills = row.original.skills;
+      if (Array.isArray(skills)) return skills.join(", ");
+      return skills ?? "";
+    },
   },
 
   {

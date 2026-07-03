@@ -34,7 +34,7 @@ export default function JourneyItem({
 
                         <div className="mt-2 flex flex-wrap gap-2">
 
-                            {item.badges.map((badge) => (
+                            {(item.badges ?? []).map((badge) => (
                                 <StatusBadge key={badge}>
                                     {badge}
                                 </StatusBadge>
