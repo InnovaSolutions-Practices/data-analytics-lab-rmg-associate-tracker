@@ -7,6 +7,7 @@ import IdentitySection from "@/components/addAssociate/IdentitySection";
 import StatusSection from "@/components/addAssociate/StatusSection";
 import DeploymentSection from "@/components/addAssociate/DeploymentSection";
 import FormActions from "@/components/addAssociate/FormActions";
+import PageShell from "@/components/layout/PageShell";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -54,32 +55,22 @@ function AddAssociate() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 py-8">
-      <div className="mx-auto max-w-7xl space-y-6 px-6">
-        {submitError && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            {submitError}
-          </div>
-        )}
+    <PageShell>
+      {submitError && (
+        <div className="alert-error mb-6">{submitError}</div>
+      )}
 
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-6"
-          >
-            <FormHeader />
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <FormHeader />
 
-            <IdentitySection form={form} />
-
-            <StatusSection form={form} />
-
-            <DeploymentSection form={form} />
-
-            <FormActions isSubmitting={isSubmitting} />
-          </form>
-        </Form>
-      </div>
-    </div>
+          <IdentitySection form={form} />
+          <StatusSection form={form} />
+          <DeploymentSection form={form} />
+          <FormActions isSubmitting={isSubmitting} />
+        </form>
+      </Form>
+    </PageShell>
   );
 }
 

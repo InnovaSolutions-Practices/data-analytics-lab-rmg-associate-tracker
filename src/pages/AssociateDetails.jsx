@@ -7,6 +7,8 @@ import ProfileSkillsSection from "@/components/associate/ProfileSkillsSection";
 import JourneySection from "@/components/associate/journey/JourneySection";
 import JourneyDialog from "@/components/associate/journey/JourneyDialog";
 import TableSkeleton from "@/components/TableSkeleton";
+import PageShell from "@/components/layout/PageShell";
+import { Button } from "@/components/ui/button";
 
 import {
   fetchAssociateByEmpId,
@@ -289,24 +291,27 @@ function AssociateDetails() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl p-6">
+      <PageShell>
         <TableSkeleton />
-      </div>
+      </PageShell>
     );
   }
 
   if (error || !associate) {
     return (
-      <div className="mx-auto max-w-7xl p-8 text-center text-gray-500">
-        <p>{error || "Associate not found."}</p>
-        <button
-          type="button"
-          onClick={loadAssociate}
-          className="mt-4 text-blue-600 underline"
-        >
-          Retry
-        </button>
-      </div>
+      <PageShell>
+        <div className="page-card py-16 text-center">
+          <p className="text-slate-600">{error || "Associate not found."}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-4"
+            onClick={loadAssociate}
+          >
+            Retry
+          </Button>
+        </div>
+      </PageShell>
     );
   }
 
@@ -315,12 +320,8 @@ function AssociateDetails() {
   ).length;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-6">
-      {saveError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {saveError}
-        </div>
-      )}
+    <PageShell className="space-y-6">
+      {saveError && <div className="alert-error">{saveError}</div>}
 
       <AssociateHeader
         associate={associate}
@@ -352,85 +353,91 @@ function AssociateDetails() {
       </div>
 
       {isEditMode ? (
-        <div className="space-y-4 rounded-xl border bg-white p-6 shadow">
-          <h2 className="text-lg font-semibold">Edit Associate</h2>
+        <div className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="section-title">Edit Associate</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Update profile details for this associate.
+            </p>
+          </div>
 
-          <div>
-            <label className="text-sm text-gray-500">Status</label>
-            <select
-              name="status"
-              value={formData?.status || ""}
-              onChange={handleChange}
-              className="mt-1 w-full rounded-lg border p-2"
-            >
-              <option value="Available">Available</option>
-              <option value="RIF">RIF</option>
-              <option value="On Leave">On Leave</option>
-              <option value="Shadow">Shadow</option>
-            </select>
+          <div className="grid gap-5 md:grid-cols-2">
+            <div>
+              <label className="field-label">Status</label>
+              <select
+                name="status"
+                value={formData?.status || ""}
+                onChange={handleChange}
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+              >
+                <option value="Available">Available</option>
+                <option value="RIF">RIF</option>
+                <option value="On Leave">On Leave</option>
+                <option value="Shadow">Shadow</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="field-label">Bench Start Date</label>
+              <input
+                type="date"
+                name="benchStartDate"
+                value={formData?.benchStartDate || ""}
+                onChange={handleChange}
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+
+            <div>
+              <label className="field-label">Experience (Years)</label>
+              <input
+                name="experience"
+                type="number"
+                value={formData?.experience || ""}
+                onChange={handleChange}
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
           </div>
 
           <div>
-            <label className="text-sm text-gray-500">Bench Start Date</label>
-            <input
-              type="date"
-              name="benchStartDate"
-              value={formData?.benchStartDate || ""}
-              onChange={handleChange}
-              className="mt-1 w-full rounded-lg border p-2"
-            />
-          </div>
-
-          <div>
-            <label className="text-sm text-gray-500">Experience (Years)</label>
-            <input
-              name="experience"
-              type="number"
-              value={formData?.experience || ""}
-              onChange={handleChange}
-              className="mt-1 w-full rounded-lg border p-2"
-            />
-          </div>
-
-          <div>
-            <label className="text-sm text-gray-500">
-              Skills (comma separated)
-            </label>
+            <label className="field-label">Skills (comma separated)</label>
             <input
               value={formData?.skills?.join(", ") || ""}
               onChange={handleSkillsChange}
-              className="mt-1 w-full rounded-lg border p-2"
+              className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
           <div>
-            <label className="text-sm text-gray-500">Comments</label>
+            <label className="field-label">Comments</label>
             <textarea
               name="comments"
               value={formData?.comments || ""}
               onChange={handleChange}
-              className="mt-1 w-full rounded-lg border p-2"
+              rows={4}
+              className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
-          <div className="flex gap-3 pt-2">
-            <button
+          <div className="flex gap-3 border-t border-slate-100 pt-4">
+            <Button
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="rounded-lg bg-green-600 px-4 py-2 text-white disabled:opacity-50"
+              className="bg-emerald-600 hover:bg-emerald-700"
             >
-              {isSaving ? "Saving..." : "Save"}
-            </button>
+              {isSaving ? "Saving..." : "Save Changes"}
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={handleCancel}
               disabled={isSaving}
-              className="rounded-lg border px-4 py-2"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -462,7 +469,7 @@ function AssociateDetails() {
         item={dialog.item}
         isSaving={isSaving}
       />
-    </div>
+    </PageShell>
   );
 }
 

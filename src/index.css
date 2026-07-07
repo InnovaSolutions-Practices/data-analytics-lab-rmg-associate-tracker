@@ -2,3 +2,113 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply min-h-screen text-slate-900 antialiased;
+    font-family: "Geist Variable", system-ui, sans-serif;
+    background-color: #f0f4ff;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 20% -10%, rgb(59 130 246 / 0.18), transparent),
+      radial-gradient(ellipse 60% 40% at 90% 0%, rgb(139 92 246 / 0.14), transparent),
+      radial-gradient(ellipse 50% 30% at 50% 100%, rgb(14 165 233 / 0.08), transparent),
+      linear-gradient(180deg, #f8faff 0%, #eef2ff 45%, #f1f5f9 100%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8;
+  }
+
+  .page-card {
+    @apply relative overflow-hidden rounded-3xl border border-white/60 bg-white/75 p-5 shadow-[0_8px_40px_-12px_rgba(30,64,175,0.18)] backdrop-blur-xl sm:p-6;
+  }
+
+  .page-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0.9),
+      rgb(191 219 254 / 0.35),
+      rgb(255 255 255 / 0.5)
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .hero-banner {
+    @apply relative overflow-hidden rounded-3xl px-6 py-8 text-white shadow-[0_20px_50px_-20px_rgba(37,99,235,0.55)] sm:px-8 sm:py-10;
+    background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 45%, #7c3aed 100%);
+  }
+
+  .hero-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgb(255 255 255 / 0.12) 0, transparent 35%),
+      radial-gradient(circle at 80% 0%, rgb(255 255 255 / 0.08) 0, transparent 30%);
+    pointer-events: none;
+  }
+
+  .hero-banner::after {
+    content: "";
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    height: 200px;
+    width: 200px;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.06);
+    pointer-events: none;
+  }
+
+  .kpi-card {
+    @apply relative overflow-hidden rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[0_4px_24px_-8px_rgba(30,64,175,0.15)] backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_-10px_rgba(30,64,175,0.22)];
+  }
+
+  .section-title {
+    @apply text-lg font-semibold tracking-tight text-slate-900;
+  }
+
+  .field-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500;
+  }
+
+  .field-value {
+    @apply mt-1 text-sm font-semibold text-slate-900;
+  }
+
+  .skill-chip {
+    @apply inline-flex items-center rounded-full border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 px-3 py-1 text-xs font-medium text-blue-800 shadow-sm;
+  }
+
+  .alert-error {
+    @apply rounded-2xl border border-red-200/80 bg-gradient-to-r from-red-50 to-rose-50 px-4 py-3 text-sm text-red-700 shadow-sm;
+  }
+
+  .table-header-gradient {
+    background: linear-gradient(90deg, #1e3a8a 0%, #312e81 55%, #4c1d95 100%);
+  }
+
+  .glass-nav {
+    @apply border-b border-white/40 bg-white/70 shadow-[0_4px_30px_rgba(37,99,235,0.08)] backdrop-blur-xl;
+  }
+
+  .section-accent-bar {
+    @apply absolute left-0 top-0 h-full w-1.5 rounded-l-2xl;
+  }
+}

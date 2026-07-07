@@ -1,81 +1,72 @@
+import StatusBadge from "@/components/StatusBadge";
+
 export default function ProfileSkillsSection({ associate }) {
-  // ✅ ALWAYS DEFINE THIS FIRST
   const skillsArray = Array.isArray(associate?.skills)
     ? associate.skills
     : typeof associate?.skills === "string"
-    ? associate.skills.split(",").map(s => s.trim())
-    : [];
+      ? associate.skills.split(",").map((s) => s.trim()).filter(Boolean)
+      : [];
+
+  const fields = [
+    { label: "Status", value: associate?.status ?? "N/A" },
+    { label: "Bench Start Date", value: associate?.benchStartDate ?? "N/A" },
+    { label: "Experience", value: `${associate?.experience ?? 0} yrs` },
+    { label: "Current Opportunity", value: associate?.opportunity ?? "—" },
+    { label: "Stage", value: associate?.stage ?? "—" },
+  ];
 
   return (
-    <div className="bg-white rounded-xl shadow border p-6 space-y-5">
+    <div className="relative overflow-hidden rounded-3xl border border-white/70 bg-white p-6 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.25)]">
+      <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-indigo-100/50 blur-3xl" />
 
-      {/* Title */}
-      <h2 className="text-lg font-semibold">
-        Profile & Skills
-      </h2>
-
-      {/* ================= BASIC INFO ================= */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-
+      <div className="relative mb-6 flex items-center justify-between border-b border-slate-100 pb-5">
         <div>
-          <p className="text-gray-500">Status</p>
-          <p className="font-medium">
-            {associate?.status ?? "N/A"}
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">
+            Profile Overview
+          </p>
+          <h2 className="mt-1 text-2xl font-bold text-slate-900">
+            Profile & Skills
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Current bench status and technical profile
           </p>
         </div>
-
-        <div>
-          <p className="text-gray-500">Bench Start Date</p>
-          <p className="font-medium">
-            {associate?.benchStartDate ?? "N/A"}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-gray-500">Last Customer</p>
-          <p className="font-medium">
-            {associate?.lastCustomer ?? "N/A"}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-gray-500">Experience</p>
-          <p className="font-medium">
-            {associate?.experience ?? 0} yrs
-          </p>
-        </div>
-
+        <StatusBadge status={associate?.status} />
       </div>
 
-      {/* ================= SKILLS ================= */}
-      <div>
-        <p className="text-sm text-gray-500 mb-2">
-          Skills & Tech Stack
-        </p>
+      <div className="relative grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {fields.map((field) => (
+          <div
+            key={field.label}
+            className="rounded-2xl border border-slate-100 bg-gradient-to-br from-slate-50 to-white px-4 py-4 shadow-sm"
+          >
+            <p className="field-label">{field.label}</p>
+            <p className="field-value">{field.value}</p>
+          </div>
+        ))}
+      </div>
 
-        <div className="flex flex-wrap gap-2">
-          {skillsArray.map((skill, idx) => (
-            <span
-              key={idx}
-              className="px-3 py-1 text-xs rounded-full bg-gray-100 border"
-            >
-              {skill}
-            </span>
-          ))}
+      <div className="relative mt-6 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/80 to-indigo-50/50 p-5">
+        <p className="field-label">Skills & Tech Stack</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {skillsArray.length ? (
+            skillsArray.map((skill) => (
+              <span key={skill} className="skill-chip">
+                {skill}
+              </span>
+            ))
+          ) : (
+            <span className="text-sm text-slate-400">No skills listed</span>
+          )}
         </div>
       </div>
 
-      {/* ================= COMMENTS ================= */}
-      <div>
-        <p className="text-sm text-gray-500 mb-1">
-          Comments
-        </p>
-
-        <p className="text-sm text-gray-700">
-          {associate?.comments || "No comments available"}
+      <div className="relative mt-5 rounded-2xl border border-slate-100 bg-slate-50/80 p-5">
+        <p className="field-label">Comments</p>
+        <p className="mt-2 text-sm leading-7 text-slate-700">
+          {associate?.comments || "No comments available."}
         </p>
       </div>
-
     </div>
   );
 }

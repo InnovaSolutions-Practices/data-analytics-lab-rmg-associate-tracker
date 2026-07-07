@@ -367,21 +367,15 @@ function AssociateTable({ associates }) {
   const headers = table.getHeaderGroups()[0].headers;
 
   return (
-    <div className="rounded-xl border border-gray-300 shadow-sm overflow-hidden">
-
+    <div className="rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_-12px_rgba(30,64,175,0.2)]">
       <div className="max-h-[650px] overflow-auto">
-
-        <Table className="border-collapse w-full">
-
-          {/* ================= HEADER ================= */}
-          <TableHeader className="sticky top-0 z-20 bg-white">
-
-            {/* COLUMN HEADERS */}
-            <TableRow className="bg-slate-100">
+        <Table className="w-full">
+          <TableHeader className="sticky top-0 z-20">
+            <TableRow className="table-header-gradient border-0 hover:bg-transparent">
               {headers.map((header) => (
                 <TableHead
                   key={header.id}
-                  className="border border-gray-300 font-semibold text-gray-700"
+                  className="h-12 px-4 text-xs font-bold uppercase tracking-[0.14em] text-white/90"
                 >
                   {flexRender(
                     header.column.columnDef.header,
@@ -391,14 +385,9 @@ function AssociateTable({ associates }) {
               ))}
             </TableRow>
 
-            {/* FILTER ROW */}
-            <TableRow className="bg-white">
-
+            <TableRow className="border-b border-slate-200 bg-indigo-50/40 hover:bg-indigo-50/40">
               {headers.map((header) => (
-                <TableHead
-                  key={header.id}
-                  className="border border-gray-300 p-1"
-                >
+                <TableHead key={header.id} className="px-3 py-2">
                   {header.column.getCanFilter() ? (
                     <input
                       value={header.column.getFilterValue() ?? ""}
@@ -406,48 +395,35 @@ function AssociateTable({ associates }) {
                         header.column.setFilterValue(e.target.value)
                       }
                       placeholder="Filter..."
-                      className="w-full border border-gray-300 p-1 text-sm rounded"
+                      className="w-full rounded-lg border border-indigo-100 bg-white px-2.5 py-1.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100"
                     />
                   ) : null}
                 </TableHead>
               ))}
-
             </TableRow>
-
           </TableHeader>
 
-          {/* ================= BODY ================= */}
           <TableBody>
-
-            {table.getRowModel().rows.map((row) => (
+            {table.getRowModel().rows.map((row, index) => (
               <TableRow
                 key={row.id}
-                className="hover:bg-slate-50 transition"
+                className={`border-b border-slate-100 transition-colors hover:bg-indigo-50/50 ${index % 2 === 0 ? "bg-white" : "bg-slate-50/60"}`}
               >
-
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell
-                    key={cell.id}
-                    className="border border-gray-300"
-                  >
+                  <TableCell key={cell.id} className="px-4 py-3.5 text-sm">
                     {flexRender(
                       cell.column.columnDef.cell,
                       cell.getContext()
                     )}
                   </TableCell>
                 ))}
-
               </TableRow>
             ))}
-
           </TableBody>
-
         </Table>
-
       </div>
 
       <TablePagination table={table} />
-
     </div>
   );
 }
