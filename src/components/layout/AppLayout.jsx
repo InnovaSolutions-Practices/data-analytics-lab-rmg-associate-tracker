@@ -2,13 +2,9 @@ import Navbar from "./Navbar";
 
 function AppLayout({ children }) {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <Navbar />
-
-      {/* Page content */}
-      <div className="p-4">
-        {children}
-      </div>
+      <main>{children}</main>
     </div>
   );
 }
