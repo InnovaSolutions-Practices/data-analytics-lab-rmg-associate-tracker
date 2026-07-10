@@ -70,6 +70,21 @@ export async function createAssociate(formValues) {
   return payload.employee_id;
 }
 
+export async function bulkCreateAssociates(rows) {
+  const payload = rows.map((row) =>
+    row.dbPayload ? row.dbPayload : mapAssociateToDb(row.mapped ?? row)
+  );
+
+  const { data, error } = await requireSupabase()
+    .from("associates")
+    .upsert(payload, { onConflict: "employee_id" })
+    .select("employee_id");
+
+  if (error) throw error;
+
+  return data ?? [];
+}
+
 export async function updateAssociate(empId, formValues) {
   const payload = mapAssociateToDb({ ...formValues, empId });
   delete payload.employee_id;

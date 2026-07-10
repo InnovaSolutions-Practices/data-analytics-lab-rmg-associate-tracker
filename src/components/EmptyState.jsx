@@ -1,9 +1,9 @@
-import { SearchX, UserPlus } from "lucide-react";
+import { FileSpreadsheet, SearchX, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 
-function EmptyState() {
+function EmptyState({ onImportClick }) {
   const navigate = useNavigate();
 
   return (
@@ -20,17 +20,30 @@ function EmptyState() {
       </h3>
 
       <p className="relative mx-auto mt-3 max-w-md text-sm leading-6 text-slate-500">
-        The bench list is empty or your filters did not match any records. Start
-        by onboarding your first associate.
+        The bench list is empty or your filters did not match any records. Add
+        one associate manually or import a spreadsheet to get started quickly.
       </p>
 
-      <Button
-        className="relative mt-8 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 shadow-lg shadow-indigo-500/30 hover:from-blue-700 hover:to-indigo-700"
-        onClick={() => navigate("/add-associate")}
-      >
-        <UserPlus className="mr-2 h-4 w-4" />
-        Add Associate
-      </Button>
+      <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
+        {onImportClick && (
+          <Button
+            variant="outline"
+            className="rounded-xl border-indigo-200 bg-white/80 px-6 text-indigo-700 hover:bg-indigo-50"
+            onClick={onImportClick}
+          >
+            <FileSpreadsheet className="mr-2 h-4 w-4" />
+            Import Excel
+          </Button>
+        )}
+
+        <Button
+          className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 shadow-lg shadow-indigo-500/30 hover:from-blue-700 hover:to-indigo-700"
+          onClick={() => navigate("/add-associate")}
+        >
+          <UserPlus className="mr-2 h-4 w-4" />
+          Add Associate
+        </Button>
+      </div>
     </div>
   );
 }

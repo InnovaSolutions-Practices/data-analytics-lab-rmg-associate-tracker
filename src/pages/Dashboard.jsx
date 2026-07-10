@@ -3,6 +3,7 @@ import DashboardStats from "../components/DashboardStats";
 import AssociateTable from "../components/AssociateTable";
 import TableSkeleton from "../components/TableSkeleton";
 import EmptyState from "../components/EmptyState";
+import BulkUploadDialog from "../components/BulkUploadDialog";
 import PageShell from "../components/layout/PageShell";
 
 import { fetchAssociates } from "../lib/associatesApi";
@@ -12,6 +13,7 @@ function Dashboard() {
   const [associates, setAssociates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const loadAssociates = useCallback(async () => {
     setLoading(true);
@@ -47,6 +49,13 @@ function Dashboard() {
         total={associates.length}
         totalRecords={associates.length}
         onClearFilters={() => window.location.reload()}
+        onImportClick={() => setImportOpen(true)}
+      />
+
+      <BulkUploadDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onSuccess={loadAssociates}
       />
 
       {!loading && !error && associates.length > 0 && (
@@ -84,7 +93,7 @@ function Dashboard() {
         ) : associates.length ? (
           <AssociateTable associates={associates} />
         ) : (
-          !error && <EmptyState />
+          !error && <EmptyState onImportClick={() => setImportOpen(true)} />
         )}
       </div>
     </PageShell>

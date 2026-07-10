@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { Plus, RotateCcw } from "lucide-react";
+import { FileSpreadsheet, Plus, RotateCcw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-function DashboardHeader({ total, totalRecords, onClearFilters }) {
+function DashboardHeader({ total, totalRecords, onClearFilters, onImportClick }) {
   const navigate = useNavigate();
 
   return (
@@ -33,6 +33,15 @@ function DashboardHeader({ total, totalRecords, onClearFilters }) {
           >
             <RotateCcw className="mr-2 h-4 w-4" />
             Reset Filters
+          </Button>
+
+          <Button
+            variant="secondary"
+            className="group rounded-xl border border-emerald-300/30 bg-gradient-to-r from-emerald-400/20 to-teal-400/20 text-white shadow-sm backdrop-blur-sm transition hover:from-emerald-400/30 hover:to-teal-400/30 hover:shadow-md"
+            onClick={onImportClick}
+          >
+            <FileSpreadsheet className="mr-2 h-4 w-4 transition group-hover:scale-110" />
+            Import Excel
           </Button>
 
           <Button

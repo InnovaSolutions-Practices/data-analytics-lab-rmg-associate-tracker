@@ -66,6 +66,18 @@ export function mapAssociateToDb(form) {
     ? form.skills.join(", ")
     : form.skills;
 
+  const trainingParts = [
+    form.trainingDetails || form.training,
+    form.trainingDuration,
+  ].filter(Boolean);
+
+  const commentParts = [
+    form.comments,
+    form.grade ? `Grade: ${form.grade}` : "",
+    form.location ? `Location: ${form.location}` : "",
+    form.releasedCustomer ? `Released Customer: ${form.releasedCustomer}` : "",
+  ].filter(Boolean);
+
   return {
     employee_id: form.empId,
     full_name: form.name,
@@ -80,8 +92,8 @@ export function mapAssociateToDb(form) {
     skills_tech_stack: skills || null,
     current_opportunity: form.opportunity || null,
     opportunity_stage: form.stage || null,
-    training: form.trainingDetails || form.training || null,
-    comments: form.comments || null,
+    training: trainingParts.join(" | ") || null,
+    comments: commentParts.join("\n") || null,
   };
 }
 
