@@ -111,14 +111,16 @@ export default function JourneyDialog({
         {/* ================= BODY ================= */}
 
         <div className="max-h-[65vh] overflow-y-auto px-8 py-8">
-          {type === "opportunity" ? (
+          {type === "opportunity" && (
             <OpportunityForm
               item={item}
               mode={mode}
               values={values}
               onChange={setValues}
             />
-          ) : (
+          )}
+
+          {type === "training" && (
             <TrainingForm
               item={item}
               mode={mode}

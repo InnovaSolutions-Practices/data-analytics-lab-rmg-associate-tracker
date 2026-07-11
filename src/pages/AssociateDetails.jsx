@@ -161,14 +161,13 @@ function AssociateDetails() {
   };
 
   const closeJourneyDialog = () => {
-    setDialog({
-      open: false,
-      type: null,
-      mode: "add",
-      item: null,
-    });
-    setSaveError(null);
-  };
+  setDialog((prev) => ({
+    ...prev,
+    open: false,
+  }));
+
+  setSaveError(null);
+};
 
   const handleJourneySave = async (values) => {
     setSaveError(null);
