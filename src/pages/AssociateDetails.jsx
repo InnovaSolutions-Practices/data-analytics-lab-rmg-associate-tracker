@@ -161,13 +161,13 @@ function AssociateDetails() {
   };
 
   const closeJourneyDialog = () => {
-  setDialog((prev) => ({
-    ...prev,
-    open: false,
-  }));
+    setDialog((prev) => ({
+      ...prev,
+      open: false,
+    }));
 
-  setSaveError(null);
-};
+    setSaveError(null);
+  };
 
   const handleJourneySave = async (values) => {
     setSaveError(null);
@@ -188,7 +188,7 @@ function AssociateDetails() {
                 opportunity_date: values.date || null,
                 stage: values.stage || null,
                 outcome:
-                  values.status === "completed"
+                  values.status === "selected"
                     ? "Cleared"
                     : values.status === "rejected"
                       ? "Not cleared"
@@ -210,19 +210,19 @@ function AssociateDetails() {
             opportunities: prev.opportunities.map((opportunity) =>
               opportunity.id === dialog.item.id
                 ? mapOpportunityFromDb({
-                    id: dialog.item.id,
-                    associate_id: associate.empId,
-                    opportunity_name: values.title,
-                    opportunity_date: values.date || null,
-                    stage: values.stage || null,
-                    outcome:
-                      values.status === "completed"
-                        ? "Cleared"
-                        : values.status === "rejected"
-                          ? "Not cleared"
-                          : "Pending",
-                    notes: values.description || null,
-                  })
+                  id: dialog.item.id,
+                  associate_id: associate.empId,
+                  opportunity_name: values.title,
+                  opportunity_date: values.date || null,
+                  stage: values.stage || null,
+                  outcome:
+                    values.status === "completed"
+                      ? "Cleared"
+                      : values.status === "rejected"
+                        ? "Not cleared"
+                        : "Pending",
+                  notes: values.description || null,
+                })
                 : opportunity
             ),
           }));
@@ -237,15 +237,14 @@ function AssociateDetails() {
               id: newId,
               associate_id: associate.empId,
               training_topic: values.title,
-              start_date: values.date || null,
+              start_date: values.startDate || null,
+              completion_date: values.completionDate || null,
               status:
-                values.status === "progress"
+                values.status === "in_progress"
                   ? "In progress"
                   : values.status === "completed"
                     ? "Completed"
-                    : values.status === "expired"
-                      ? "On hold"
-                      : "Not started",
+                    : "Not started",
               assigned_by: values.assignedBy || null,
               notes: values.description || null,
             }),
@@ -260,21 +259,20 @@ function AssociateDetails() {
           trainings: prev.trainings.map((training) =>
             training.id === dialog.item.id
               ? mapTrainingFromDb({
-                  id: dialog.item.id,
-                  associate_id: associate.empId,
-                  training_topic: values.title,
-                  start_date: values.date || null,
-                  status:
-                    values.status === "progress"
-                      ? "In progress"
-                      : values.status === "completed"
-                        ? "Completed"
-                        : values.status === "expired"
-                          ? "On hold"
-                          : "Not started",
-                  assigned_by: values.assignedBy || null,
-                  notes: values.description || null,
-                })
+                id: dialog.item.id,
+                associate_id: associate.empId,
+                training_topic: values.title,
+                start_date: values.startDate || null,
+                completion_date: values.completionDate || null,
+                status:
+                  values.status === "in_progress"
+                    ? "In progress"
+                    : values.status === "completed"
+                      ? "Completed"
+                      : "Not started",
+                assigned_by: values.assignedBy || null,
+                notes: values.description || null,
+              })
               : training
           ),
         }));
@@ -315,9 +313,8 @@ function AssociateDetails() {
   }
 
   const activeTrainings = associate.trainings.filter(
-    (training) => training.status === "progress"
+    (training) => training.status === "in_progress"
   ).length;
-
   return (
     <PageShell className="space-y-6">
       {saveError && <div className="alert-error">{saveError}</div>}

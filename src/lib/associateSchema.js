@@ -1,56 +1,73 @@
 import { z } from "zod";
 
 export const associateSchema = z.object({
-    empId: z
-        .string()
-        .min(1, "Employee ID is required"),
+  // Identity
+  empId: z.string().min(1, "Employee ID is required"),
 
-    name: z
-        .string()
-        .min(3, "Name must be at least 3 characters"),
+  name: z.string().min(1, "Name is required"),
 
-    phone: z
-        .string()
-        .regex(
-            /^[6-9]\d{9}$/,
-            "Enter a valid 10-digit mobile number"
-        )
-        .optional()
-        .or(z.literal("")),
+  phone: z.string().optional(),
 
-    email: z
-        .string()
-        .email("Enter a valid email")
-        .optional()
-        .or(z.literal("")),
+  email: z
+    .string()
+    .email("Invalid email address")
+    .or(z.literal("")),
 
-    status: z.string().min(1, "Status is required"),
+  // Status
+  status: z.enum([
+    "Available",
+    "Allocated",
+    "RIF",
+  ]),
 
-    benchStartDate: z.string().min(1, "Bench Start Date is required"),
+  benchStartDate: z.string().min(1, "Bench Start Date is required"),
 
-    experience: z.coerce
-        .number()
-        .min(0, "Experience cannot be negative")
-        .max(40, "Experience cannot exceed 40 years"),
+  experience: z.string().min(1, "Experience is required"),
 
-    primarySkill: z
-        .string()
-        .min(1, "Primary Skill is required"),
+  primarySkill: z.string().min(1, "Primary Skill is required"),
 
-    secondarySkill: z.string().optional(),
+  secondarySkill: z.string().optional(),
 
-    skills: z
-        .string()
-        .min(5, "Enter at least one skill"),
-    opportunity: z.string().optional(),
+  skills: z.string().min(1, "Skills are required"),
 
-    stage: z.string().optional(),
+  // Deployment
+  opportunity: z.string().optional(),
 
-    availabilityDate: z.string().optional(),
+  stage: z
+    .enum([
+      "Customer Evaluation",
+      "Selected",
+      "Rejected",
+    ])
+    .optional()
+    .or(z.literal("")),
 
-    trainingRequired: z.boolean(),
+  availabilityDate: z.string(),
 
-    trainingDetails: z.string().optional(),
+  trainingRequired: z
+    .enum(["Yes", "No"])
+    .optional()
+    .or(z.literal("")),
 
-    comments: z.string().optional(),
+  comments: z.string().optional(),
+
+  // =============================
+  // Training Section
+  // =============================
+
+  trainingName: z.string().optional(),
+
+  assignedBy: z.string().optional(),
+
+  trainingStatus: z.enum([
+    "not_started",
+    "in_progress",
+    "completed",
+  ]),
+
+  trainingStartDate: z.string(),
+
+  trainingCompletionDate: z.string().optional(),
+
+  trainingDescription: z.string().optional(),
 });
