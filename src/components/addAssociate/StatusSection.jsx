@@ -18,6 +18,7 @@ function StatusSection({ form }) {
       color="bg-orange-500"
     >
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+
         <SelectField
           form={form}
           name="status"
@@ -28,7 +29,6 @@ function StatusSection({ form }) {
             { value: "Available", label: "Available" },
             { value: "Allocated", label: "Allocated" },
             { value: "RIF", label: "RIF" },
-            { value: "Notice", label: "Notice Period" },
           ]}
         />
 
@@ -39,20 +39,15 @@ function StatusSection({ form }) {
           required
         />
 
-        <TextField
-          form={form}
-          name="experience"
-          label="Experience (Years)"
-          type="number"
-          placeholder="5"
-          required
-        />
-
         <div className="space-y-2">
           <Label>Days on Bench</Label>
-
           <DaysOnBench form={form} />
         </div>
+
+      </div>
+
+      {/* Skills Row */}
+      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
 
         <TextField
           form={form}
@@ -68,6 +63,7 @@ function StatusSection({ form }) {
           label="Secondary Skill"
           placeholder="Kafka"
         />
+
       </div>
 
       <div className="mt-6">

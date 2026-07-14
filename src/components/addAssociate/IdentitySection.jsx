@@ -9,7 +9,7 @@ function IdentitySection({ form }) {
     <SectionCard
       title="Who — Identity & Contact"
       subtitle="Basic employee information"
-      color="bg-violet-600"
+      color="violet"
     >
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <TextField

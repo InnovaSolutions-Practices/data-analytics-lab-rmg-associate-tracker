@@ -27,8 +27,8 @@ function SelectField({
       control={form.control}
       name={name}
       render={({ field }) => (
-        <FormItem>
-          <FormLabel>
+        <FormItem className="space-y-2">
+          <FormLabel className="text-sm font-medium text-slate-700">
             {label}
 
             {required && (
@@ -37,16 +37,42 @@ function SelectField({
           </FormLabel>
 
           <Select
-            value={field.value}
+            value={field.value ?? ""}
             onValueChange={field.onChange}
           >
             <FormControl>
-              <SelectTrigger className="h-11">
-                <SelectValue placeholder={placeholder} />
+              <SelectTrigger
+                className="
+                  h-11
+                  w-full
+                  rounded-lg
+                  border-slate-300
+                  bg-white
+                  text-slate-900
+                  shadow-sm
+                  transition-all
+                  duration-200
+                  hover:border-slate-400
+                  focus:border-blue-500
+                  focus:ring-2
+                  focus:ring-blue-500/20
+                "
+              >
+                <SelectValue
+                  placeholder={placeholder || "Select"}
+                />
               </SelectTrigger>
             </FormControl>
 
-            <SelectContent>
+            <SelectContent
+              className="
+                rounded-lg
+                border
+                border-slate-200
+                bg-white
+                shadow-xl
+              "
+            >
               {options.map((option) => (
                 <SelectItem
                   key={option.value}
@@ -56,6 +82,7 @@ function SelectField({
                 </SelectItem>
               ))}
             </SelectContent>
+
           </Select>
 
           <FormMessage />

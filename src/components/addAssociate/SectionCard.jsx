@@ -1,13 +1,19 @@
 import { Card } from "@/components/ui/card";
 
 const accentMap = {
-  "bg-violet-600": "from-violet-500 to-purple-600",
-  "bg-orange-500": "from-orange-500 to-amber-500",
-  "bg-emerald-600": "from-emerald-500 to-teal-600",
+  violet: "from-violet-500 to-purple-600",
+  orange: "from-orange-500 to-amber-500",
+  emerald: "from-emerald-500 to-teal-600",
+  blue: "from-blue-500 to-indigo-600",
 };
 
-function SectionCard({ title, subtitle, color, children }) {
-  const gradient = accentMap[color] || "from-blue-500 to-indigo-600";
+function SectionCard({
+  title,
+  subtitle,
+  color = "blue",
+  children,
+}) {
+  const gradient = accentMap[color] || accentMap.blue;
 
   return (
     <Card className="relative overflow-hidden rounded-3xl border border-white/70 bg-white shadow-[0_12px_40px_-16px_rgba(30,64,175,0.2)]">
