@@ -26,17 +26,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { bulkCreateAssociates } from "@/lib/associatesApi";
-import {
-  ALLOWED_STAGES,
-  ALLOWED_STATUSES,
-} from "@/lib/bulkAssociateSchema";
+import { ALLOWED_STATUSES } from "@/lib/bulkAssociateSchema";
 import {
   downloadAssociateTemplate,
   parseAssociateExcel,
   RMG_TEMPLATE_HEADERS,
 } from "@/lib/excelImport";
 
-const REQUIRED_COLUMNS = ["Emp ID", "Name", "Type/Status"];
+const REQUIRED_COLUMNS = ["Emp ID", "Name", "Type/Status", "Bench Start Date"];
 
 const STEPS = [
   { id: 1, label: "Template", icon: Download },
@@ -511,25 +508,18 @@ function BulkUploadDialog({ open, onOpenChange, onSuccess }) {
                     </SectionPanel>
                   )}
 
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <SectionPanel title="Allowed Type/Status values">
-                      <div className="flex flex-wrap gap-2">
-                        {ALLOWED_STATUSES.map((status) => (
-                          <StatusBadge key={status} status={status} />
-                        ))}
-                      </div>
-                    </SectionPanel>
-
-                    <SectionPanel title="Optional opportunity stages (legacy template)">
-                      <div className="flex flex-wrap gap-1.5">
-                        {ALLOWED_STAGES.map((stage) => (
-                          <span key={stage} className="import-stage-chip">
-                            {stage}
-                          </span>
-                        ))}
-                      </div>
-                    </SectionPanel>
-                  </div>
+                  <SectionPanel title="Allowed Type/Status values">
+                    <div className="flex flex-wrap gap-2">
+                      {ALLOWED_STATUSES.map((status) => (
+                        <StatusBadge key={status} status={status} />
+                      ))}
+                    </div>
+                    <p className="mt-3 text-xs leading-5 text-slate-500">
+                      Bench Start Date is required. LWD / Rolloff date applies only
+                      for RIF / RIF Initiated. Training and Opportunity are not
+                      imported from Excel — manage those on the profile.
+                    </p>
+                  </SectionPanel>
                 </>
               )}
 
@@ -621,8 +611,8 @@ function BulkUploadDialog({ open, onOpenChange, onSuccess }) {
                                 <th className="px-4 py-3 font-semibold">Emp ID</th>
                                 <th className="px-4 py-3 font-semibold">Name</th>
                                 <th className="px-4 py-3 font-semibold">Status</th>
+                                <th className="px-4 py-3 font-semibold">Grade</th>
                                 <th className="px-4 py-3 font-semibold">Skills</th>
-                                <th className="px-4 py-3 font-semibold">Opportunity</th>
                               </tr>
                             </thead>
                             <tbody className="bg-white">
@@ -642,11 +632,11 @@ function BulkUploadDialog({ open, onOpenChange, onSuccess }) {
                                   <td className="px-4 py-3">
                                     <StatusBadge status={row.mapped.status} />
                                   </td>
-                                  <td className="max-w-[180px] truncate px-4 py-3 text-slate-600">
-                                    {row.mapped.skills || "—"}
+                                  <td className="px-4 py-3 text-slate-600">
+                                    {row.mapped.grade || "—"}
                                   </td>
                                   <td className="max-w-[180px] truncate px-4 py-3 text-slate-600">
-                                    {row.mapped.opportunity || "—"}
+                                    {row.mapped.skills || "—"}
                                   </td>
                                 </tr>
                               ))}

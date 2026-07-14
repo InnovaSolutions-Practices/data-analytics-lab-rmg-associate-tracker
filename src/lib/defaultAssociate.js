@@ -7,8 +7,16 @@ export const defaultAssociate = {
 
   // Status & Skills
   status: "",
+<<<<<<< Updated upstream
   benchStartDate: "",
   experience: "",
+=======
+  grade: "",
+
+  benchStartDate: "",
+  lwdDate: "",
+
+>>>>>>> Stashed changes
   primarySkill: "",
   secondarySkill: "",
   skills: "",
@@ -16,6 +24,7 @@ export const defaultAssociate = {
   // Deployment
   opportunity: "",
   stage: "",
+<<<<<<< Updated upstream
   availabilityDate: new Date().toISOString().split("T")[0],
   trainingRequired: "",
   comments: "",
@@ -27,4 +36,17 @@ export const defaultAssociate = {
   trainingStartDate: new Date().toISOString().split("T")[0],
   trainingCompletionDate: "",
   trainingDescription: "",
+=======
+
+  availabilityDate: "",
+
+  trainingRequired: false,
+  trainingDetails: "",
+
+  resume: null,
+
+  comments: "",
+  location: "",
+  releasedCustomer: "",
+>>>>>>> Stashed changes
 };

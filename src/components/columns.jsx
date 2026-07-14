@@ -7,8 +7,8 @@ function BenchDaysCell({ days }) {
   const value = Number(days) || 0;
   let colorClass = "text-emerald-600";
 
-  if (value >= 45) colorClass = "text-red-600 font-semibold";
-  else if (value >= 30) colorClass = "text-amber-600 font-semibold";
+  if (value >= 30) colorClass = "text-red-600 font-semibold";
+  else if (value >= 15) colorClass = "text-amber-600 font-semibold";
 
   return <span className={colorClass}>{value}d</span>;
 }
@@ -48,17 +48,17 @@ export const columns = [
   },
 
   {
-    accessorKey: "benchDays",
-    header: "Days",
-    cell: ({ row }) => <BenchDaysCell days={row.original.benchDays} />,
+    accessorKey: "grade",
+    header: "Grade",
+    cell: ({ row }) => (
+      <span className="text-slate-700">{row.original.grade || "—"}</span>
+    ),
   },
 
   {
-    accessorKey: "experience",
-    header: "Exp",
-    cell: ({ row }) => (
-      <span className="text-slate-700">{row.original.experience}y</span>
-    ),
+    accessorKey: "benchDays",
+    header: "Days",
+    cell: ({ row }) => <BenchDaysCell days={row.original.benchDays} />,
   },
 
   {

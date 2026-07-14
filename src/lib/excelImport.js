@@ -1,9 +1,12 @@
 import * as XLSX from "xlsx";
 
-import { mapAssociateToDb } from "./associateMappers";
+import { isRifStatus, mapAssociateToDb } from "./associateMappers";
 import { validateBulkRows } from "./bulkAssociateSchema";
 
-/** Official RMG bench tracker template (RMG Template.xlsx) */
+/**
+ * Official RMG Template columns used by the app.
+ * Training / Opportunity are intentionally excluded from import.
+ */
 export const RMG_COLUMN_MAP = {
   "Emp ID": "empId",
   Name: "name",
@@ -12,27 +15,23 @@ export const RMG_COLUMN_MAP = {
   Location: "location",
   "Released Customer": "releasedCustomer",
   "Type/Status": "status",
-  "LWD or Rolloff date": "benchStartDate",
+  "Bench Start Date": "benchStartDate",
+  "LWD or Rolloff date": "lwdDate",
   "Skills and Exp": "skills",
-  Training: "trainingDetails",
-  "Training Duration": "trainingDuration",
-  "Opportunity/proposed A/c": "opportunity",
   "Comments/Updates": "comments",
 };
 
-/** Legacy upload template (backward compatible) */
+/** Legacy upload template (backward compatible, no training/opportunity on import) */
 export const LEGACY_COLUMN_MAP = {
   "Employee ID": "empId",
   "Full Name": "name",
+  Grade: "grade",
   "Contact Number": "phone",
   Email: "email",
   Status: "status",
   "Bench Start Date": "benchStartDate",
-  "Experience (Years)": "experience",
+  "LWD or Rolloff date": "lwdDate",
   "Skills & Tech Stack": "skills",
-  "Current Opportunity": "opportunity",
-  "Opportunity Stage": "stage",
-  Training: "trainingDetails",
   Comments: "comments",
 };
 
@@ -48,12 +47,10 @@ const RMG_SAMPLE_ROW = {
   Location: "Chennai",
   "Released Customer": "Fresenius Medical Care",
   "Type/Status": "Available",
+  "Bench Start Date": "2026-06-01",
   "LWD or Rolloff date": "",
   "Skills and Exp":
     "Good in Informatica and SQL. Ready to learn and appear for interview.",
-  Training: "kafka and PLSQL",
-  "Training Duration": "22-06-2026 to 05-07-2026",
-  "Opportunity/proposed A/c": "Hyundai - Kafka and PLSQL RR:12858",
   "Comments/Updates": "Client interview scheduled",
 };
 
@@ -66,13 +63,9 @@ const FIELD_SOURCES = {
   location: ["Location"],
   releasedCustomer: ["Released Customer"],
   status: ["Type/Status", "Status"],
-  benchStartDate: ["LWD or Rolloff date", "Bench Start Date"],
+  benchStartDate: ["Bench Start Date"],
+  lwdDate: ["LWD or Rolloff date"],
   skills: ["Skills and Exp", "Skills & Tech Stack"],
-  trainingDetails: ["Training"],
-  trainingDuration: ["Training Duration"],
-  opportunity: ["Opportunity/proposed A/c", "Current Opportunity"],
-  stage: ["Opportunity Stage"],
-  experience: ["Experience (Years)"],
   comments: ["Comments/Updates", "Comments"],
 };
 
@@ -153,22 +146,15 @@ function excelDateToISO(value) {
     }
   }
 
-  return text;
-}
-
-function extractExperience(skillsText, explicitExperience) {
-  if (explicitExperience !== "" && explicitExperience != null) {
-    const numeric = Number(explicitExperience);
-    if (!Number.isNaN(numeric)) {
-      return numeric;
+  // e.g. 19-Jun-26
+  if (/^\d{1,2}-[A-Za-z]{3}-\d{2,4}$/.test(text)) {
+    const parsed = new Date(text);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10);
     }
   }
 
-  const match = String(skillsText).match(
-    /exp(?:erience)?\s*[-:.]?\s*(\d+(?:\.\d+)?)\s*years?/i
-  );
-
-  return match ? Number(match[1]) : "";
+  return text;
 }
 
 export function detectTemplateFormat(row) {
@@ -196,12 +182,11 @@ function createEmptyMappedRow() {
     releasedCustomer: "",
     status: "",
     benchStartDate: "",
-    experience: "",
+    lwdDate: "",
     skills: "",
     opportunity: "",
     stage: "",
     trainingDetails: "",
-    trainingDuration: "",
     comments: "",
     trainingRequired: false,
   };
@@ -218,10 +203,8 @@ function mapExcelRowToAssociate(row) {
       value = normalizeEmpId(value);
     } else if (field === "phone") {
       value = normalizePhone(value);
-    } else if (field === "benchStartDate") {
+    } else if (field === "benchStartDate" || field === "lwdDate") {
       value = excelDateToISO(value);
-    } else if (field === "experience") {
-      value = value === "" ? "" : Number(value);
     } else {
       value = cleanCellValue(value);
     }
@@ -229,11 +212,16 @@ function mapExcelRowToAssociate(row) {
     mapped[field] = value;
   }
 
-  mapped.experience = extractExperience(mapped.skills, mapped.experience);
-
   if (!mapped.status && mapped.empId) {
     mapped.status = "Available";
   }
+
+  // LWD only applies for RIF statuses; ignore for others
+  if (!isRifStatus(mapped.status)) {
+    mapped.lwdDate = "";
+  }
+
+  // Training / Opportunity intentionally not imported from Excel
 
   return mapped;
 }

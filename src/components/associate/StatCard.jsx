@@ -2,12 +2,12 @@ import {
   Briefcase,
   CalendarClock,
   GraduationCap,
-  TrendingUp,
+  Layers,
 } from "lucide-react";
 
 const iconMap = {
   "Days on Bench": CalendarClock,
-  Experience: TrendingUp,
+  Grade: Layers,
   Opportunities: Briefcase,
   "Trainings Active": GraduationCap,
 };
@@ -18,7 +18,7 @@ const styles = {
     icon: "from-rose-500 to-orange-500",
     value: "text-rose-600",
   },
-  Experience: {
+  Grade: {
     card: "from-blue-50 via-white to-cyan-50 border-blue-100",
     icon: "from-blue-500 to-cyan-500",
     value: "text-blue-600",
@@ -36,7 +36,7 @@ const styles = {
 };
 
 function StatCard({ value, label, valueClassName = "" }) {
-  const Icon = iconMap[label] || TrendingUp;
+  const Icon = iconMap[label] || Layers;
   const style = styles[label] || {
     card: "from-slate-50 via-white to-slate-50 border-slate-100",
     icon: "from-slate-500 to-slate-600",

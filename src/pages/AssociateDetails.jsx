@@ -18,16 +18,21 @@ import {
   createTraining,
   updateTraining,
 } from "@/lib/associatesApi";
-import { mapOpportunityFromDb, mapTrainingFromDb } from "@/lib/associateMappers";
+import {
+  isRifStatus,
+  mapOpportunityFromDb,
+  mapTrainingFromDb,
+} from "@/lib/associateMappers";
 
 function normalizeAssociate(associate) {
   return {
     ...associate,
-    experience: associate?.experience ?? 0,
+    grade: associate?.grade ?? "",
     benchDays: associate?.benchDays ?? 0,
     comments: associate?.comments ?? "",
     status: associate?.status ?? "Available",
     benchStartDate: associate?.benchStartDate ?? "",
+    lwdDate: associate?.lwdDate ?? "",
     skills: Array.isArray(associate?.skills)
       ? associate.skills
       : typeof associate?.skills === "string"
@@ -110,11 +115,31 @@ function AssociateDetails() {
 
   const handleSave = async () => {
     setSaveError(null);
+
+    if (!formData?.benchStartDate) {
+      setSaveError("Bench Start Date is required.");
+      return;
+    }
+
+    if (!formData?.grade?.trim()) {
+      setSaveError("Grade is required.");
+      return;
+    }
+
+    if (isRifStatus(formData?.status) && !formData?.lwdDate) {
+      setSaveError("LWD / Rolloff Date is required for RIF statuses.");
+      return;
+    }
+
     setIsSaving(true);
 
     try {
-      await updateAssociate(associate.empId, formData);
-      setAssociate(normalizeAssociate({ ...associate, ...formData }));
+      const payload = {
+        ...formData,
+        lwdDate: isRifStatus(formData.status) ? formData.lwdDate : "",
+      };
+      await updateAssociate(associate.empId, payload);
+      setAssociate(normalizeAssociate({ ...associate, ...payload }));
       setFormData(null);
       setIsEditMode(false);
     } catch (err) {
@@ -333,8 +358,8 @@ function AssociateDetails() {
         />
 
         <StatCard
-          value={associate.experience}
-          label="Experience"
+          value={associate.grade || "—"}
+          label="Grade"
         />
 
         <StatCard
@@ -367,6 +392,10 @@ function AssociateDetails() {
                 className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
               >
                 <option value="Available">Available</option>
+                <option value="Proposed">Proposed</option>
+                <option value="Allocated">Allocated</option>
+                <option value="Inactive">Inactive</option>
+                <option value="RIF Initiated">RIF Initiated</option>
                 <option value="RIF">RIF</option>
                 <option value="On Leave">On Leave</option>
                 <option value="Shadow">Shadow</option>
@@ -374,26 +403,40 @@ function AssociateDetails() {
             </div>
 
             <div>
-              <label className="field-label">Bench Start Date</label>
+              <label className="field-label">Grade *</label>
               <input
-                type="date"
-                name="benchStartDate"
-                value={formData?.benchStartDate || ""}
+                name="grade"
+                value={formData?.grade || ""}
                 onChange={handleChange}
+                placeholder="L3B"
                 className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="field-label">Experience (Years)</label>
+              <label className="field-label">Bench Start Date *</label>
               <input
-                name="experience"
-                type="number"
-                value={formData?.experience || ""}
+                type="date"
+                name="benchStartDate"
+                value={formData?.benchStartDate || ""}
                 onChange={handleChange}
+                required
                 className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
               />
             </div>
+
+            {isRifStatus(formData?.status) && (
+              <div>
+                <label className="field-label">LWD / Rolloff Date *</label>
+                <input
+                  type="date"
+                  name="lwdDate"
+                  value={formData?.lwdDate || ""}
+                  onChange={handleChange}
+                  className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+            )}
           </div>
 
           <div>

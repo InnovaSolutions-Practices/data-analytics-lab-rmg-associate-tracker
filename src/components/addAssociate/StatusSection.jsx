@@ -9,8 +9,18 @@ import {
 } from "@/components/common/form";
 
 import { Label } from "@/components/ui/label";
+import { useWatch } from "react-hook-form";
+
+import { isRifStatus } from "@/lib/associateMappers";
 
 function StatusSection({ form }) {
+  const status = useWatch({
+    control: form.control,
+    name: "status",
+  });
+
+  const showLwd = isRifStatus(status);
+
   return (
     <SectionCard
       title="Status & Skills"
@@ -27,9 +37,25 @@ function StatusSection({ form }) {
           placeholder="Select Status"
           options={[
             { value: "Available", label: "Available" },
+            { value: "Proposed", label: "Proposed" },
             { value: "Allocated", label: "Allocated" },
+            { value: "Inactive", label: "Inactive" },
+            { value: "RIF Initiated", label: "RIF Initiated" },
             { value: "RIF", label: "RIF" },
+<<<<<<< Updated upstream
+=======
+            { value: "On Leave", label: "On Leave" },
+            { value: "Shadow", label: "Shadow" },
+>>>>>>> Stashed changes
           ]}
+        />
+
+        <TextField
+          form={form}
+          name="grade"
+          label="Grade"
+          placeholder="L3B"
+          required
         />
 
         <DateField
@@ -39,6 +65,18 @@ function StatusSection({ form }) {
           required
         />
 
+<<<<<<< Updated upstream
+=======
+        {showLwd && (
+          <DateField
+            form={form}
+            name="lwdDate"
+            label="LWD / Rolloff Date"
+            required
+          />
+        )}
+
+>>>>>>> Stashed changes
         <div className="space-y-2">
           <Label>Days on Bench</Label>
           <DaysOnBench form={form} />
@@ -54,7 +92,6 @@ function StatusSection({ form }) {
           name="primarySkill"
           label="Primary Skill"
           placeholder="Snowflake"
-          required
         />
 
         <TextField

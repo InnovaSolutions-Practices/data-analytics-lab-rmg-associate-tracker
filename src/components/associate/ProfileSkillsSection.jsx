@@ -1,4 +1,5 @@
 import StatusBadge from "@/components/StatusBadge";
+import { isRifStatus } from "@/lib/associateMappers";
 
 export default function ProfileSkillsSection({ associate }) {
   const skillsArray = Array.isArray(associate?.skills)
@@ -9,8 +10,11 @@ export default function ProfileSkillsSection({ associate }) {
 
   const fields = [
     { label: "Status", value: associate?.status ?? "N/A" },
-    { label: "Bench Start Date", value: associate?.benchStartDate ?? "N/A" },
-    { label: "Experience", value: `${associate?.experience ?? 0} yrs` },
+    { label: "Grade", value: associate?.grade || "—" },
+    { label: "Bench Start Date", value: associate?.benchStartDate || "—" },
+    ...(isRifStatus(associate?.status)
+      ? [{ label: "LWD / Rolloff Date", value: associate?.lwdDate || "—" }]
+      : []),
     { label: "Current Opportunity", value: associate?.opportunity ?? "—" },
     { label: "Stage", value: associate?.stage ?? "—" },
   ];

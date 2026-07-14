@@ -1,53 +1,77 @@
 import {
   AlertTriangle,
-  Clock3,
+  Percent,
   UserCheck,
-  Users,
+  UsersRound,
 } from "lucide-react";
 
-function DashboardStats({ associates }) {
+function getCurrentQuarterLabel(date = new Date()) {
+  const month = date.getMonth(); // 0-indexed
+  const year = date.getFullYear();
+
+  if (month >= 6 && month <= 8) {
+    return { label: "Q3 (Jul–Sep)", year };
+  }
+  if (month >= 9 && month <= 11) {
+    return { label: "Q4 (Oct–Dec)", year };
+  }
+  if (month >= 0 && month <= 2) {
+    return { label: "Q1 (Jan–Mar)", year };
+  }
+  return { label: "Q2 (Apr–Jun)", year };
+}
+
+function calcDeploymentPct(associates) {
   const total = associates.length;
+  if (!total) return 0;
+
+  const allocated = associates.filter((a) => a.status === "Allocated").length;
+  return Math.round((allocated / total) * 100);
+}
+
+function DashboardStats({ associates }) {
+  const proposed = associates.filter((a) => a.status === "Proposed").length;
   const available = associates.filter((a) => a.status === "Available").length;
-  const onBenchLong = associates.filter((a) => (a.benchDays ?? 0) >= 45).length;
-  const avgBench =
-    total > 0
-      ? Math.round(
-          associates.reduce((sum, a) => sum + (a.benchDays ?? 0), 0) / total
-        )
-      : 0;
+  const aging = associates.filter((a) => (a.benchDays ?? 0) >= 30).length;
+  const deploymentPct = calcDeploymentPct(associates);
+  const quarter = getCurrentQuarterLabel();
 
   const stats = [
     {
-      label: "Total Associates",
-      value: total,
-      icon: Users,
+      label: "Proposed Associates",
+      value: proposed,
+      hint: `${available} Available`,
+      icon: UsersRound,
+      gradient: "from-violet-500 to-purple-600",
+      bg: "from-violet-50 to-purple-50",
+      text: "text-violet-700",
+    },
+    {
+      label: "Deployment %",
+      value: `${deploymentPct}%`,
+      hint: quarter.label,
+      icon: Percent,
       gradient: "from-blue-500 to-indigo-600",
       bg: "from-blue-50 to-indigo-50",
       text: "text-blue-700",
     },
     {
-      label: "Available",
-      value: available,
-      icon: UserCheck,
-      gradient: "from-emerald-500 to-teal-600",
-      bg: "from-emerald-50 to-teal-50",
-      text: "text-emerald-700",
-    },
-    {
-      label: "Avg. Bench Days",
-      value: `${avgBench}d`,
-      icon: Clock3,
-      gradient: "from-amber-500 to-orange-600",
-      bg: "from-amber-50 to-orange-50",
-      text: "text-amber-700",
-    },
-    {
-      label: "45+ Days on Bench",
-      value: onBenchLong,
+      label: "Aging Associates",
+      value: aging,
+      hint: "30+ days on bench",
       icon: AlertTriangle,
       gradient: "from-rose-500 to-red-600",
       bg: "from-rose-50 to-red-50",
       text: "text-rose-700",
+    },
+    {
+      label: "Available",
+      value: available,
+      hint: "Ready for deployment",
+      icon: UserCheck,
+      gradient: "from-emerald-500 to-teal-600",
+      bg: "from-emerald-50 to-teal-50",
+      text: "text-emerald-700",
     },
   ];
 
@@ -70,6 +94,11 @@ function DashboardStats({ associates }) {
                 <p className={`mt-2 text-3xl font-bold tracking-tight ${stat.text}`}>
                   {stat.value}
                 </p>
+                {stat.hint && (
+                  <p className="mt-1 text-xs font-medium text-slate-500">
+                    {stat.hint}
+                  </p>
+                )}
               </div>
 
               <div
