@@ -42,11 +42,6 @@ function StatusSection({ form }) {
             { value: "Inactive", label: "Inactive" },
             { value: "RIF Initiated", label: "RIF Initiated" },
             { value: "RIF", label: "RIF" },
-<<<<<<< Updated upstream
-=======
-            { value: "On Leave", label: "On Leave" },
-            { value: "Shadow", label: "Shadow" },
->>>>>>> Stashed changes
           ]}
         />
 
@@ -65,8 +60,6 @@ function StatusSection({ form }) {
           required
         />
 
-<<<<<<< Updated upstream
-=======
         {showLwd && (
           <DateField
             form={form}
@@ -76,7 +69,6 @@ function StatusSection({ form }) {
           />
         )}
 
->>>>>>> Stashed changes
         <div className="space-y-2">
           <Label>Days on Bench</Label>
           <DaysOnBench form={form} />

@@ -47,13 +47,6 @@ export function calcBenchDays(benchStartDate) {
   );
 }
 
-<<<<<<< Updated upstream
-export function mapAssociateFromDb(
-  row,
-  opportunities = [],
-  trainings = [],
-) {
-=======
 function extractGradeFromComments(comments) {
   const match = String(comments ?? "").match(/^Grade:\s*(.+)$/m);
   return match ? match[1].trim() : "";
@@ -77,7 +70,6 @@ export function mapAssociateFromDb(row, opportunities = [], trainings = []) {
   const commentsRaw = row.comments ?? "";
   const grade = row.grade || extractGradeFromComments(commentsRaw);
 
->>>>>>> Stashed changes
   return {
     id: row.employee_id,
     empId: row.employee_id,
@@ -85,40 +77,20 @@ export function mapAssociateFromDb(row, opportunities = [], trainings = []) {
     phone: row.contact_number ?? "",
     email: row.email ?? "",
     status: row.status,
-<<<<<<< Updated upstream
-    benchStartDate:
-      row.bench_start_date ?? "",
-    benchDays: calcBenchDays(
-      row.bench_start_date,
-    ),
-    experience:
-      row.experience_years ?? 0,
-=======
     grade: grade ?? "",
     location: row.location ?? "",
     releasedCustomer: row.released_customer ?? "",
     benchStartDate: row.bench_start_date ?? "",
     lwdDate: row.lwd_date ?? "",
     benchDays: calcBenchDays(row.bench_start_date),
->>>>>>> Stashed changes
     skills: row.skills_tech_stack ?? "",
     opportunity:
       row.current_opportunity || "-",
     stage: row.opportunity_stage || "-",
     training: row.training ?? "",
-<<<<<<< Updated upstream
-    comments: row.comments ?? "",
-    opportunities:
-      opportunities.map(
-        mapOpportunityFromDb,
-      ),
-    trainings:
-      trainings.map(mapTrainingFromDb),
-=======
     comments: stripMetaFromComments(commentsRaw),
     opportunities: opportunities.map(mapOpportunityFromDb),
     trainings: trainings.map(mapTrainingFromDb),
->>>>>>> Stashed changes
   };
 }
 
@@ -127,30 +99,10 @@ export function mapAssociateToDb(form) {
     ? form.skills.join(", ")
     : form.skills;
 
-<<<<<<< Updated upstream
-  const trainingParts = [
-    form.trainingDetails ||
-      form.training,
-    form.trainingDuration,
-  ].filter(Boolean);
-
-  const commentParts = [
-    form.comments,
-    form.grade
-      ? `Grade: ${form.grade}`
-      : "",
-    form.location
-      ? `Location: ${form.location}`
-      : "",
-    form.releasedCustomer
-      ? `Released Customer: ${form.releasedCustomer}`
-      : "",
-=======
   const commentParts = [
     form.comments,
     form.location ? `Location: ${form.location}` : "",
     form.releasedCustomer ? `Released Customer: ${form.releasedCustomer}` : "",
->>>>>>> Stashed changes
   ].filter(Boolean);
 
   const rif = isRifStatus(form.status);
@@ -162,33 +114,6 @@ export function mapAssociateToDb(form) {
       form.phone || null,
     email: form.email || null,
     status: form.status,
-<<<<<<< Updated upstream
-    bench_start_date:
-      form.benchStartDate || null,
-
-    experience_years:
-      form.experience !== "" &&
-      form.experience != null
-        ? Number(form.experience)
-        : null,
-
-    skills_tech_stack:
-      skills || null,
-
-    current_opportunity:
-      form.opportunity || null,
-
-    opportunity_stage:
-      form.stage || null,
-
-    training:
-      trainingParts.join(" | ") ||
-      null,
-
-    comments:
-      commentParts.join("\n") ||
-      null,
-=======
     grade: form.grade || null,
     bench_start_date: form.benchStartDate || null,
     lwd_date: rif && form.lwdDate ? form.lwdDate : null,
@@ -198,7 +123,6 @@ export function mapAssociateToDb(form) {
     opportunity_stage: form.stage || null,
     training: form.trainingDetails || form.training || null,
     comments: commentParts.join("\n") || null,
->>>>>>> Stashed changes
   };
 }
 
