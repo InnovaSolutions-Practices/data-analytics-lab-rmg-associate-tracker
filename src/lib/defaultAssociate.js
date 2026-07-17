@@ -11,6 +11,7 @@ export const defaultAssociate = {
 
   benchStartDate: "",
   lwdDate: "",
+  allocationDate: "",
 
   primarySkill: "",
   secondarySkill: "",
@@ -22,8 +23,16 @@ export const defaultAssociate = {
 
   availabilityDate: "",
 
-  trainingRequired: false,
+  trainingRequired: "",
   trainingDetails: "",
+
+  // Training (Learning Journey seed)
+  trainingName: "",
+  assignedBy: "",
+  trainingStatus: "",
+  trainingStartDate: "",
+  trainingCompletionDate: "",
+  trainingDescription: "",
 
   resume: null,
 

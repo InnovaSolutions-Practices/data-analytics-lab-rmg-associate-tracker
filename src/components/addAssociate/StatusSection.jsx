@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { useWatch } from "react-hook-form";
+
 import SectionCard from "./SectionCard";
 import DaysOnBench from "./DaysOnBench";
 
@@ -9,17 +12,26 @@ import {
 } from "@/components/common/form";
 
 import { Label } from "@/components/ui/label";
-import { useWatch } from "react-hook-form";
-
-import { isRifStatus } from "@/lib/associateMappers";
+import { getTodayISO, isRifStatus } from "@/lib/associateMappers";
 
 function StatusSection({ form }) {
   const status = useWatch({
     control: form.control,
     name: "status",
   });
+  const allocationDate = useWatch({
+    control: form.control,
+    name: "allocationDate",
+  });
 
   const showLwd = isRifStatus(status);
+  const showAllocationDate = status === "Proposed";
+
+  useEffect(() => {
+    if (status === "Proposed" && !form.getValues("allocationDate")) {
+      form.setValue("allocationDate", getTodayISO(), { shouldDirty: true });
+    }
+  }, [status, form]);
 
   return (
     <SectionCard
@@ -28,7 +40,6 @@ function StatusSection({ form }) {
       color="bg-orange-500"
     >
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-
         <SelectField
           form={form}
           name="status"
@@ -38,7 +49,6 @@ function StatusSection({ form }) {
           options={[
             { value: "Available", label: "Available" },
             { value: "Proposed", label: "Proposed" },
-            { value: "Allocated", label: "Allocated" },
             { value: "Inactive", label: "Inactive" },
             { value: "RIF Initiated", label: "RIF Initiated" },
             { value: "RIF", label: "RIF" },
@@ -60,6 +70,18 @@ function StatusSection({ form }) {
           required
         />
 
+        {showAllocationDate && (
+          <div className="space-y-2">
+            <Label>Allocation Date</Label>
+            <div className="flex h-11 items-center rounded-md border border-violet-200 bg-violet-50/80 px-4 text-sm font-medium text-violet-900">
+              {allocationDate || getTodayISO()}
+            </div>
+            <p className="text-xs text-slate-500">
+              Auto-set to today when status is Proposed.
+            </p>
+          </div>
+        )}
+
         {showLwd && (
           <DateField
             form={form}
@@ -73,12 +95,9 @@ function StatusSection({ form }) {
           <Label>Days on Bench</Label>
           <DaysOnBench form={form} />
         </div>
-
       </div>
 
-      {/* Skills Row */}
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-
         <TextField
           form={form}
           name="primarySkill"
@@ -92,7 +111,6 @@ function StatusSection({ form }) {
           label="Secondary Skill"
           placeholder="Kafka"
         />
-
       </div>
 
       <div className="mt-6">

@@ -1,15 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 
 const colors = {
-  Identified: "border-slate-200 bg-slate-50 text-slate-700",
-  Submitted: "border-blue-200 bg-blue-50 text-blue-700",
-  "Customer Eval": "border-amber-200 bg-amber-50 text-amber-700",
-  "Customer eval": "border-amber-200 bg-amber-50 text-amber-700",
-  "Interview scheduled": "border-violet-200 bg-violet-50 text-violet-700",
-  Interview: "border-violet-200 bg-violet-50 text-violet-700",
+  "Customer Evaluation": "border-amber-200 bg-amber-50 text-amber-700",
   Selected: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  Confirmed: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  Closed: "border-slate-200 bg-slate-100 text-slate-600",
   Rejected: "border-red-200 bg-red-50 text-red-700",
 };
 

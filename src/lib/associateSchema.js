@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { isRifStatus } from "./associateMappers";
-import { ALL_STATUSES } from "./bulkAssociateSchema";
+import { ALLOWED_STATUSES } from "./bulkAssociateSchema";
 
 export const associateSchema = z
   .object({
@@ -24,44 +24,49 @@ export const associateSchema = z
     status: z
       .string()
       .min(1, "Status is required")
-      .refine((val) => ALL_STATUSES.includes(val), {
+      .refine((val) => ALLOWED_STATUSES.includes(val), {
         message: "Select a valid status",
       }),
 
     grade: z.string().min(1, "Grade is required"),
 
-  benchStartDate: z.string().min(1, "Bench Start Date is required"),
+    benchStartDate: z.string().min(1, "Bench Start Date is required"),
 
     lwdDate: z.string().optional().or(z.literal("")),
 
     primarySkill: z.string().optional().or(z.literal("")),
 
-  secondarySkill: z.string().optional(),
+    secondarySkill: z.string().optional(),
 
     skills: z.string().min(5, "Enter at least one skill"),
 
-    opportunity: z.string().optional(),
+    // Deployment
+    opportunity: z.string().optional().or(z.literal("")),
 
-  // Deployment
-  opportunity: z.string().optional(),
+    stage: z
+      .enum(["Customer Evaluation", "Selected", "Rejected"])
+      .optional()
+      .or(z.literal("")),
 
-  stage: z
-    .enum([
-      "Customer Evaluation",
-      "Selected",
-      "Rejected",
-    ])
-    .optional()
-    .or(z.literal("")),
+    availabilityDate: z.string().optional().or(z.literal("")),
 
-  availabilityDate: z.string(),
+    trainingRequired: z
+      .enum(["Yes", "No"])
+      .optional()
+      .or(z.literal("")),
 
-  trainingRequired: z
-    .enum(["Yes", "No"])
-    .optional()
-    .or(z.literal("")),
+    // Training (Learning Journey seed)
+    trainingName: z.string().optional().or(z.literal("")),
+    assignedBy: z.string().optional().or(z.literal("")),
+    trainingStatus: z
+      .enum(["not_started", "in_progress", "completed"])
+      .optional()
+      .or(z.literal("")),
+    trainingStartDate: z.string().optional().or(z.literal("")),
+    trainingCompletionDate: z.string().optional().or(z.literal("")),
+    trainingDescription: z.string().optional().or(z.literal("")),
 
-    comments: z.string().optional(),
+    comments: z.string().optional().or(z.literal("")),
 
     location: z.string().optional().or(z.literal("")),
 

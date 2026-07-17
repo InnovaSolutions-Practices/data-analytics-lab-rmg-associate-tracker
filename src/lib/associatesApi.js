@@ -148,10 +148,12 @@
 // }
 import { requireSupabase } from "./supabase";
 import {
+  getTodayISO,
   mapAssociateFromDb,
   mapAssociateToDb,
   mapOpportunityToDb,
   mapTrainingToDb,
+  STAGE_TO_OPPORTUNITY_STATUS,
 } from "./associateMappers";
 
 export async function fetchAssociates() {
@@ -222,19 +224,36 @@ export async function createAssociate(formValues) {
 
   if (associateError) throw associateError;
 
-  // Create initial Training (Optional)
+  const associateId = associatePayload.employee_id;
+
+  // Seed Opportunity Journey when a current opportunity is provided
+  if (formValues.opportunity?.trim()) {
+    const opportunityPayload = mapOpportunityToDb(associateId, {
+      title: formValues.opportunity.trim(),
+      date: formValues.availabilityDate || getTodayISO(),
+      status:
+        STAGE_TO_OPPORTUNITY_STATUS[formValues.stage] ||
+        "customer_evaluation",
+      description: formValues.comments || null,
+    });
+
+    const { error: opportunityError } = await supabase
+      .from("opportunities")
+      .insert(opportunityPayload);
+
+    if (opportunityError) throw opportunityError;
+  }
+
+  // Seed Learning Journey when a training name is provided
   if (formValues.trainingName?.trim()) {
-    const trainingPayload = mapTrainingToDb(
-      associatePayload.employee_id,
-      {
-        title: formValues.trainingName,
-        assignedBy: formValues.assignedBy,
-        status: formValues.trainingStatus,
-        startDate: formValues.trainingStartDate,
-        completionDate: formValues.trainingCompletionDate,
-        description: formValues.trainingDescription,
-      }
-    );
+    const trainingPayload = mapTrainingToDb(associateId, {
+      title: formValues.trainingName.trim(),
+      assignedBy: formValues.assignedBy,
+      status: formValues.trainingStatus || "not_started",
+      startDate: formValues.trainingStartDate || getTodayISO(),
+      completionDate: formValues.trainingCompletionDate,
+      description: formValues.trainingDescription,
+    });
 
     const { error: trainingError } = await supabase
       .from("trainings")
@@ -243,7 +262,7 @@ export async function createAssociate(formValues) {
     if (trainingError) throw trainingError;
   }
 
-  return associatePayload.employee_id;
+  return associateId;
 }
 
 export async function bulkCreateAssociates(rows) {

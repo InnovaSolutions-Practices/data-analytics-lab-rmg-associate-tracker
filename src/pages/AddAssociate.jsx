@@ -109,19 +109,7 @@ function AddAssociate() {
     resolver: zodResolver(associateSchema),
     defaultValues: defaultAssociate,
   });
-console.table({
-  defaultTrainingStart: defaultAssociate.trainingStartDate,
-  formTrainingStart: form.getValues().trainingStartDate,
 
-  defaultAvailability: defaultAssociate.availabilityDate,
-  formAvailability: form.getValues().availabilityDate,
-
-  defaultTrainingStatus: defaultAssociate.trainingStatus,
-  formTrainingStatus: form.getValues().trainingStatus,
-
-  defaultTrainingName: defaultAssociate.trainingName,
-  formTrainingName: form.getValues().trainingName,
-});
   async function onSubmit(values) {
     setSubmitError(null);
     setIsSubmitting(true);

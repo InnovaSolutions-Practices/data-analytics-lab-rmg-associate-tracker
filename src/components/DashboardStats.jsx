@@ -5,8 +5,10 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import { isDateInCurrentQuarter } from "@/lib/associateMappers";
+
 function getCurrentQuarterLabel(date = new Date()) {
-  const month = date.getMonth(); // 0-indexed
+  const month = date.getMonth();
   const year = date.getFullYear();
 
   if (month >= 6 && month <= 8) {
@@ -21,12 +23,21 @@ function getCurrentQuarterLabel(date = new Date()) {
   return { label: "Q2 (Apr–Jun)", year };
 }
 
+/**
+ * Deployment % for the current quarter:
+ * Proposed associates stamped this quarter / total associates.
+ * (allocation_date is set in-app when status becomes Proposed)
+ */
 function calcDeploymentPct(associates) {
   const total = associates.length;
   if (!total) return 0;
 
-  const allocated = associates.filter((a) => a.status === "Allocated").length;
-  return Math.round((allocated / total) * 100);
+  const proposedThisQuarter = associates.filter(
+    (a) =>
+      a.status === "Proposed" && isDateInCurrentQuarter(a.allocationDate)
+  ).length;
+
+  return Math.round((proposedThisQuarter / total) * 100);
 }
 
 function DashboardStats({ associates }) {
@@ -35,6 +46,10 @@ function DashboardStats({ associates }) {
   const aging = associates.filter((a) => (a.benchDays ?? 0) >= 30).length;
   const deploymentPct = calcDeploymentPct(associates);
   const quarter = getCurrentQuarterLabel();
+  const proposedThisQuarter = associates.filter(
+    (a) =>
+      a.status === "Proposed" && isDateInCurrentQuarter(a.allocationDate)
+  ).length;
 
   const stats = [
     {
@@ -49,7 +64,7 @@ function DashboardStats({ associates }) {
     {
       label: "Deployment %",
       value: `${deploymentPct}%`,
-      hint: quarter.label,
+      hint: `${quarter.label} · ${proposedThisQuarter} proposed`,
       icon: Percent,
       gradient: "from-blue-500 to-indigo-600",
       bg: "from-blue-50 to-indigo-50",

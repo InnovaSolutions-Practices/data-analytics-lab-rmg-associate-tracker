@@ -2,19 +2,14 @@ import { z } from "zod";
 
 import { isRifStatus } from "./associateMappers";
 
-/** Status values from official RMG Template.xlsx (Type/Status column) */
+/** Allowed Type/Status values only */
 export const ALLOWED_STATUSES = [
   "Available",
-  "Allocated",
   "Proposed",
   "Inactive",
   "RIF Initiated",
+  "RIF",
 ];
-
-/** Legacy statuses still accepted for older templates / manual entry */
-export const LEGACY_STATUSES = ["RIF", "On Leave", "Shadow"];
-
-export const ALL_STATUSES = [...ALLOWED_STATUSES, ...LEGACY_STATUSES];
 
 export const bulkAssociateRowSchema = z
   .object({
@@ -35,7 +30,7 @@ export const bulkAssociateRowSchema = z
       .or(z.literal("")),
     location: z.string().optional().or(z.literal("")),
     releasedCustomer: z.string().optional().or(z.literal("")),
-    status: z.enum(ALL_STATUSES, {
+    status: z.enum(ALLOWED_STATUSES, {
       message: `Type/Status must be one of: ${ALLOWED_STATUSES.join(", ")}`,
     }),
     benchStartDate: z
@@ -53,7 +48,7 @@ export const bulkAssociateRowSchema = z
     if (isRifStatus(data.status) && !data.lwdDate) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "LWD / Rolloff date is required for RIF statuses",
+        message: "LWD / Rolloff date is required for RIF / RIF Initiated",
         path: ["lwdDate"],
       });
     }

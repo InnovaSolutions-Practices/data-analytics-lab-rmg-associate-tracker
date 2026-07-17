@@ -1,4 +1,9 @@
 const OUTCOME_TO_STATUS = {
+  // Current statuses
+  "Customer Evaluation": "customer_evaluation",
+  Selected: "selected",
+  Rejected: "rejected",
+  // Legacy outcomes (older rows)
   Pending: "customer_evaluation",
   Cleared: "selected",
   "Not cleared": "rejected",
@@ -6,10 +11,34 @@ const OUTCOME_TO_STATUS = {
 };
 
 const STATUS_TO_OUTCOME = {
-  customer_evaluation: "Pending",
-  selected: "Cleared",
-  rejected: "Not cleared",
+  customer_evaluation: "Customer Evaluation",
+  selected: "Selected",
+  rejected: "Rejected",
 };
+
+/** Map Add Associate "Opportunity Stage" labels to journey status keys. */
+export const STAGE_TO_OPPORTUNITY_STATUS = {
+  "Customer Evaluation": "customer_evaluation",
+  Selected: "selected",
+  Rejected: "rejected",
+};
+
+/** Allowed opportunity statuses (stored in opportunities.outcome). */
+export const OPPORTUNITY_STATUSES = [
+  "Customer Evaluation",
+  "Selected",
+  "Rejected",
+];
+
+export function resolveOpportunityOutcome(statusOrLabel) {
+  if (!statusOrLabel) return "Customer Evaluation";
+
+  if (OPPORTUNITY_STATUSES.includes(statusOrLabel)) {
+    return statusOrLabel;
+  }
+
+  return STATUS_TO_OUTCOME[statusOrLabel] ?? "Customer Evaluation";
+}
 
 const TRAINING_STATUS_TO_UI = {
   "Not started": "not_started",
@@ -27,6 +56,44 @@ export const RIF_STATUSES = ["RIF", "RIF Initiated"];
 
 export function isRifStatus(status) {
   return RIF_STATUSES.includes(status);
+}
+
+export function getTodayISO() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** When status is Proposed, stamp allocation date = today (app-side only). */
+export function resolveAllocationDate(form = {}) {
+  if (form.status === "Proposed") {
+    return form.allocationDate || getTodayISO();
+  }
+
+  return form.allocationDate || null;
+}
+
+export function isDateInCurrentQuarter(isoDate, now = new Date()) {
+  if (!isoDate) return false;
+
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return false;
+
+  const month = now.getMonth();
+  const year = now.getFullYear();
+  let startMonth = 0;
+
+  if (month >= 6 && month <= 8) startMonth = 6;
+  else if (month >= 9 && month <= 11) startMonth = 9;
+  else if (month >= 3 && month <= 5) startMonth = 3;
+  else startMonth = 0;
+
+  const start = new Date(year, startMonth, 1);
+  const end = new Date(year, startMonth + 3, 0, 23, 59, 59, 999);
+
+  return date >= start && date <= end;
 }
 
 export function calcBenchDays(benchStartDate) {
@@ -82,6 +149,7 @@ export function mapAssociateFromDb(row, opportunities = [], trainings = []) {
     releasedCustomer: row.released_customer ?? "",
     benchStartDate: row.bench_start_date ?? "",
     lwdDate: row.lwd_date ?? "",
+    allocationDate: row.allocation_date ?? "",
     benchDays: calcBenchDays(row.bench_start_date),
     skills: row.skills_tech_stack ?? "",
     opportunity:
@@ -117,6 +185,7 @@ export function mapAssociateToDb(form) {
     grade: form.grade || null,
     bench_start_date: form.benchStartDate || null,
     lwd_date: rif && form.lwdDate ? form.lwdDate : null,
+    allocation_date: resolveAllocationDate(form),
     experience_years: null,
     skills_tech_stack: skills || null,
     current_opportunity: form.opportunity || null,
@@ -129,6 +198,14 @@ export function mapAssociateToDb(form) {
 export function mapOpportunityFromDb(
   row,
 ) {
+  const status =
+    OUTCOME_TO_STATUS[row.outcome] ??
+    OUTCOME_TO_STATUS[row.stage] ??
+    "customer_evaluation";
+
+  const statusLabel =
+    STATUS_TO_OUTCOME[status] ?? row.outcome ?? "Customer Evaluation";
+
   return {
     id: row.id,
     title: row.opportunity_name,
@@ -136,17 +213,11 @@ export function mapOpportunityFromDb(
     date:
       row.opportunity_date ?? "",
 
-    stage: row.stage ?? "",
+    stage: statusLabel,
 
-    status:
-      OUTCOME_TO_STATUS[
-        row.outcome
-      ] ??
-      "customer_evaluation",
+    status,
 
-    badges: row.stage
-      ? [row.stage]
-      : [],
+    badges: [statusLabel],
 
     description: row.notes ?? "",
   };
@@ -156,6 +227,10 @@ export function mapOpportunityToDb(
   associateId,
   form,
 ) {
+  const outcome = resolveOpportunityOutcome(
+    form.status || form.stage
+  );
+
   return {
     associate_id: associateId,
 
@@ -165,13 +240,10 @@ export function mapOpportunityToDb(
     opportunity_date:
       form.date || null,
 
-    stage:
-      form.stage || null,
+    // Keep stage in sync with the single status model
+    stage: outcome,
 
-    outcome:
-      STATUS_TO_OUTCOME[
-        form.status
-      ] ?? "Pending",
+    outcome,
 
     notes:
       form.description || null,

@@ -33,6 +33,7 @@ function normalizeAssociate(associate) {
     status: associate?.status ?? "Available",
     benchStartDate: associate?.benchStartDate ?? "",
     lwdDate: associate?.lwdDate ?? "",
+    allocationDate: associate?.allocationDate ?? "",
     skills: Array.isArray(associate?.skills)
       ? associate.skills
       : typeof associate?.skills === "string"
@@ -100,13 +101,27 @@ function AssociateDetails() {
   };
 
   const handleChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
+    const { name, value } = e.target;
+    setSaveError(null);
+
+    setFormData((prev) => {
+      const next = {
+        ...prev,
+        [name]: value,
+      };
+
+      // When status becomes Proposed, stamp allocation date = today (visible automatically)
+      if (name === "status" && value === "Proposed") {
+        next.allocationDate =
+          prev.allocationDate || new Date().toISOString().slice(0, 10);
+      }
+
+      return next;
+    });
   };
 
   const handleSkillsChange = (e) => {
+    setSaveError(null);
     setFormData((prev) => ({
       ...prev,
       skills: e.target.value.split(",").map((s) => s.trim()),
@@ -116,18 +131,20 @@ function AssociateDetails() {
   const handleSave = async () => {
     setSaveError(null);
 
+    const gradeValue = String(formData?.grade ?? "").trim();
+
     if (!formData?.benchStartDate) {
       setSaveError("Bench Start Date is required.");
       return;
     }
 
-    if (!formData?.grade?.trim()) {
+    if (!gradeValue) {
       setSaveError("Grade is required.");
       return;
     }
 
     if (isRifStatus(formData?.status) && !formData?.lwdDate) {
-      setSaveError("LWD / Rolloff Date is required for RIF statuses.");
+      setSaveError("LWD / Rolloff Date is required for RIF / RIF Initiated.");
       return;
     }
 
@@ -136,7 +153,13 @@ function AssociateDetails() {
     try {
       const payload = {
         ...formData,
+        grade: gradeValue,
         lwdDate: isRifStatus(formData.status) ? formData.lwdDate : "",
+        // Stamp allocation date in-app when status is Proposed
+        allocationDate:
+          formData.status === "Proposed"
+            ? formData.allocationDate || new Date().toISOString().slice(0, 10)
+            : formData.allocationDate || "",
       };
       await updateAssociate(associate.empId, payload);
       setAssociate(normalizeAssociate({ ...associate, ...payload }));
@@ -211,13 +234,13 @@ function AssociateDetails() {
                 associate_id: associate.empId,
                 opportunity_name: values.title,
                 opportunity_date: values.date || null,
-                stage: values.stage || null,
+                stage: null,
                 outcome:
                   values.status === "selected"
-                    ? "Cleared"
+                    ? "Selected"
                     : values.status === "rejected"
-                      ? "Not cleared"
-                      : "Pending",
+                      ? "Rejected"
+                      : "Customer Evaluation",
                 notes: values.description || null,
               }),
               ...prev.opportunities,
@@ -239,13 +262,13 @@ function AssociateDetails() {
                   associate_id: associate.empId,
                   opportunity_name: values.title,
                   opportunity_date: values.date || null,
-                  stage: values.stage || null,
+                  stage: null,
                   outcome:
-                    values.status === "completed"
-                      ? "Cleared"
+                    values.status === "selected"
+                      ? "Selected"
                       : values.status === "rejected"
-                        ? "Not cleared"
-                        : "Pending",
+                        ? "Rejected"
+                        : "Customer Evaluation",
                   notes: values.description || null,
                 })
                 : opportunity
@@ -342,7 +365,9 @@ function AssociateDetails() {
   ).length;
   return (
     <PageShell className="space-y-6">
-      {saveError && <div className="alert-error">{saveError}</div>}
+      {!isEditMode && saveError && (
+        <div className="alert-error">{saveError}</div>
+      )}
 
       <AssociateHeader
         associate={associate}
@@ -382,6 +407,12 @@ function AssociateDetails() {
             </p>
           </div>
 
+          {saveError && (
+            <div className="alert-error sticky top-3 z-20 shadow-md">
+              {saveError}
+            </div>
+          )}
+
           <div className="grid gap-5 md:grid-cols-2">
             <div>
               <label className="field-label">Status</label>
@@ -393,12 +424,9 @@ function AssociateDetails() {
               >
                 <option value="Available">Available</option>
                 <option value="Proposed">Proposed</option>
-                <option value="Allocated">Allocated</option>
                 <option value="Inactive">Inactive</option>
                 <option value="RIF Initiated">RIF Initiated</option>
                 <option value="RIF">RIF</option>
-                <option value="On Leave">On Leave</option>
-                <option value="Shadow">Shadow</option>
               </select>
             </div>
 
@@ -424,6 +452,22 @@ function AssociateDetails() {
                 className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
               />
             </div>
+
+            {formData?.status === "Proposed" && (
+              <div>
+                <label className="field-label">Allocation Date</label>
+                <input
+                  type="date"
+                  name="allocationDate"
+                  value={formData?.allocationDate || ""}
+                  readOnly
+                  className="mt-2 w-full rounded-lg border border-violet-200 bg-violet-50/80 px-3 py-2.5 text-sm text-violet-900 outline-none"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Auto-set to today when status is Proposed (used for deployment %).
+                </p>
+              </div>
+            )}
 
             {isRifStatus(formData?.status) && (
               <div>
@@ -459,24 +503,32 @@ function AssociateDetails() {
             />
           </div>
 
-          <div className="flex gap-3 border-t border-slate-100 pt-4">
-            <Button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="bg-emerald-600 hover:bg-emerald-700"
-            >
-              {isSaving ? "Saving..." : "Save Changes"}
-            </Button>
+          <div className="space-y-3 border-t border-slate-100 pt-4">
+            {saveError && (
+              <div className="alert-error">
+                {saveError}
+              </div>
+            )}
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCancel}
-              disabled={isSaving}
-            >
-              Cancel
-            </Button>
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
+                {isSaving ? "Saving..." : "Save Changes"}
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCancel}
+                disabled={isSaving}
+              >
+                Cancel
+              </Button>
+            </div>
           </div>
         </div>
       ) : (

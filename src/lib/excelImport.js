@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx";
 
-import { isRifStatus, mapAssociateToDb } from "./associateMappers";
+import { isRifStatus, mapAssociateToDb, getTodayISO } from "./associateMappers";
 import { validateBulkRows } from "./bulkAssociateSchema";
 
 /**
@@ -183,6 +183,7 @@ function createEmptyMappedRow() {
     status: "",
     benchStartDate: "",
     lwdDate: "",
+    allocationDate: "",
     skills: "",
     opportunity: "",
     stage: "",
@@ -219,6 +220,12 @@ function mapExcelRowToAssociate(row) {
   // LWD only applies for RIF statuses; ignore for others
   if (!isRifStatus(mapped.status)) {
     mapped.lwdDate = "";
+  }
+
+  // Allocation date is app-side only (not from Excel).
+  // When Type/Status is Proposed, stamp today's date for deployment %.
+  if (mapped.status === "Proposed") {
+    mapped.allocationDate = getTodayISO();
   }
 
   // Training / Opportunity intentionally not imported from Excel

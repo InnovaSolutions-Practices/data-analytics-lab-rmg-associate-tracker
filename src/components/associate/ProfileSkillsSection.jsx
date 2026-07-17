@@ -12,6 +12,14 @@ export default function ProfileSkillsSection({ associate }) {
     { label: "Status", value: associate?.status ?? "N/A" },
     { label: "Grade", value: associate?.grade || "—" },
     { label: "Bench Start Date", value: associate?.benchStartDate || "—" },
+    ...(associate?.status === "Proposed"
+      ? [
+          {
+            label: "Allocation Date",
+            value: associate?.allocationDate || "—",
+          },
+        ]
+      : []),
     ...(isRifStatus(associate?.status)
       ? [{ label: "LWD / Rolloff Date", value: associate?.lwdDate || "—" }]
       : []),
