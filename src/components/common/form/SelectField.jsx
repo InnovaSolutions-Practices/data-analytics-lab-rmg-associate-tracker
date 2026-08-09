@@ -21,16 +21,16 @@ function SelectField({
   placeholder,
   options,
   required = false,
+  onValueChange,
 }) {
   return (
     <FormField
       control={form.control}
       name={name}
       render={({ field }) => (
-        <FormItem className="space-y-2">
-          <FormLabel className="text-sm font-medium text-slate-700">
+        <FormItem>
+          <FormLabel>
             {label}
-
             {required && (
               <span className="ml-1 text-red-500">*</span>
             )}
@@ -38,7 +38,12 @@ function SelectField({
 
           <Select
             value={field.value ?? ""}
-            onValueChange={field.onChange}
+            onValueChange={(value) => {
+              console.log(name, value);
+
+              field.onChange(value);
+              onValueChange?.(value);
+            }}
           >
             <FormControl>
               <SelectTrigger
@@ -76,13 +81,12 @@ function SelectField({
               {options.map((option) => (
                 <SelectItem
                   key={option.value}
-                  value={option.value}
+                  value={String(option.value)}
                 >
                   {option.label}
                 </SelectItem>
               ))}
             </SelectContent>
-
           </Select>
 
           <FormMessage />

@@ -5,6 +5,10 @@ export const defaultAssociate = {
   phone: "",
   email: "",
 
+  // Practice
+  practiceId: "",
+  subPracticeId: "",
+
   // Status & Skills
   status: "",
   grade: "",

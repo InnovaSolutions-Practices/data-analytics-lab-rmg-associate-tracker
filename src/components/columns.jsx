@@ -5,6 +5,7 @@ import StageBadge from "./StageBadge";
 
 function BenchDaysCell({ days }) {
   const value = Number(days) || 0;
+
   let colorClass = "text-emerald-600";
 
   if (value >= 30) colorClass = "text-red-600 font-semibold";
@@ -41,24 +42,42 @@ export const columns = [
     ),
   },
 
+  // NEW Practice Column
+  {
+  accessorKey: "practiceName",
+  header: "Practice",
+  cell: ({ row }) => (
+    <span
+      className="line-clamp-2 max-w-[220px] text-sm text-slate-700"
+      title={row.original.practiceName || ""}
+    >
+      {row.original.practiceName || "—"}
+    </span>
+  ),
+},
+
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    cell: ({ row }) => (
+      <StatusBadge status={row.original.status} />
+    ),
   },
 
   {
     accessorKey: "grade",
     header: "Grade",
     cell: ({ row }) => (
-      <span className="text-slate-700">{row.original.grade || "—"}</span>
+      <span>{row.original.grade || "—"}</span>
     ),
   },
 
   {
     accessorKey: "benchDays",
     header: "Days",
-    cell: ({ row }) => <BenchDaysCell days={row.original.benchDays} />,
+    cell: ({ row }) => (
+      <BenchDaysCell days={row.original.benchDays} />
+    ),
   },
 
   {
@@ -66,10 +85,15 @@ export const columns = [
     header: "Skills & Tech Stack",
     cell: ({ row }) => {
       const skills = row.original.skills;
-      const text = Array.isArray(skills) ? skills.join(", ") : skills ?? "";
+      const text = Array.isArray(skills)
+        ? skills.join(", ")
+        : skills ?? "";
 
       return (
-        <span className="line-clamp-2 max-w-xs text-sm text-slate-600" title={text}>
+        <span
+          className="line-clamp-2 max-w-xs text-sm text-slate-600"
+          title={text}
+        >
           {text}
         </span>
       );
@@ -80,15 +104,15 @@ export const columns = [
     accessorKey: "opportunity",
     header: "Opportunity",
     cell: ({ row }) => (
-      <span className="text-sm text-slate-700">
-        {row.original.opportunity || "—"}
-      </span>
+      <span>{row.original.opportunity || "—"}</span>
     ),
   },
 
   {
     accessorKey: "stage",
     header: "Stage",
-    cell: ({ row }) => <StageBadge stage={row.original.stage} />,
+    cell: ({ row }) => (
+      <StageBadge stage={row.original.stage} />
+    ),
   },
 ];
