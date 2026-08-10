@@ -1,6 +1,6 @@
 alter table associates
 add constraint check_status
-check (status in ('Available', 'RIF', 'On Leave', 'Shadow'));
+check (status in ('Available', 'Proposed', 'Inactive', 'RIF Initiated', 'RIF'));
  
  
 select * from associates;
@@ -55,20 +55,6 @@ values
   'Rahul Sharma',
   '9123456780',
   'rahul.sharma@company.com',
-  'On Leave',
-  null,
-  4.0,
-  'Java, Spring Boot, Microservices',
-  null,
-  null,
-  null,
-  'On vacation until next week'
-),
-(
-  'EMP003',
-  'Priya Verma',
-  '9988776655',
-  'priya.verma@company.com',
   'Available',
   '2026-05-10',
   3.2,

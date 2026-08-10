@@ -10,7 +10,10 @@ import {
 
 import { Button } from "@/components/ui/button";
 
-import { BriefcaseBusiness, GraduationCap } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  GraduationCap,
+} from "lucide-react";
 
 export default function JourneyDialog({
   open,
@@ -33,7 +36,6 @@ export default function JourneyDialog({
       if (type === "opportunity") {
         setValues({
           title: item.title || "",
-          stage: item.badges?.[0] || item.stage || "",
           status: item.status || "",
           date: item.date || "",
           description: item.description || "",
@@ -41,9 +43,16 @@ export default function JourneyDialog({
       } else {
         setValues({
           title: item.title || "",
-          status: item.status || "",
-          date: item.date || "",
           assignedBy: item.assignedBy || "",
+          status: item.status || "",
+          startDate:
+            item.startDate ||
+            item.createdDate ||
+            "",
+          completionDate:
+            item.completionDate ||
+            item.date ||
+            "",
           description: item.description || "",
         });
       }
@@ -54,8 +63,16 @@ export default function JourneyDialog({
 
   const title =
     mode === "add"
-      ? `Add ${type === "opportunity" ? "Opportunity" : "Training"}`
-      : `Edit ${type === "opportunity" ? "Opportunity" : "Training"}`;
+      ? `Add ${
+          type === "opportunity"
+            ? "Opportunity"
+            : "Training"
+        }`
+      : `Edit ${
+          type === "opportunity"
+            ? "Opportunity"
+            : "Training"
+        }`;
 
   const subtitle =
     type === "opportunity"
@@ -75,7 +92,9 @@ export default function JourneyDialog({
     <Dialog
       open={open}
       onOpenChange={(value) => {
-        if (!value) onClose();
+        if (!value) {
+          onClose();
+        }
       }}
     >
       <DialogContent
@@ -111,18 +130,18 @@ export default function JourneyDialog({
         {/* ================= BODY ================= */}
 
         <div className="max-h-[65vh] overflow-y-auto px-8 py-8">
-          {type === "opportunity" ? (
+          {type === "opportunity" && (
             <OpportunityForm
               item={item}
               mode={mode}
-              values={values}
               onChange={setValues}
             />
-          ) : (
+          )}
+
+          {type === "training" && (
             <TrainingForm
               item={item}
               mode={mode}
-              values={values}
               onChange={setValues}
             />
           )}
@@ -135,18 +154,27 @@ export default function JourneyDialog({
             variant="outline"
             onClick={onClose}
             disabled={isSaving}
+            className="border-red-500 text-red-600 hover:bg-red-50 hover:text-red-700"
           >
             Cancel
           </Button>
 
-          <Button onClick={handleSave} disabled={isSaving}>
+          <Button
+            onClick={handleSave}
+            disabled={isSaving}
+            className={
+              mode === "add"
+                ? "bg-green-600 text-white hover:bg-green-700"
+                : "bg-blue-600 text-white hover:bg-blue-700"
+            }
+          >
             {isSaving
               ? "Saving..."
               : mode === "add"
-                ? type === "opportunity"
-                  ? "Add Opportunity"
-                  : "Add Training"
-                : "Save Changes"}
+              ? type === "opportunity"
+                ? "Add Opportunity"
+                : "Add Training"
+              : "Save Changes"}
           </Button>
         </div>
       </DialogContent>

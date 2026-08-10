@@ -2,21 +2,23 @@ import SectionCard from "./SectionCard";
 
 import {
   TextField,
+  SelectField,
 } from "@/components/common/form";
 
-function IdentitySection({ form }) {
+function IdentitySection({
+  form,
+  practices = [],
+  subPractices = [],
+  onPracticeChange,
+}) {
   return (
-    <SectionCard
-      title="Who — Identity & Contact"
-      subtitle="Basic employee information"
-      color="bg-violet-600"
-    >
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+    <SectionCard title="Identity">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <TextField
           form={form}
           name="empId"
           label="Employee ID"
-          placeholder="107716"
+          placeholder="EMP001"
           required
         />
 
@@ -41,6 +43,32 @@ function IdentitySection({ form }) {
           label="Email"
           type="email"
           placeholder="john@innova.com"
+        />
+
+        <SelectField
+          form={form}
+          name="practiceId"
+          label="Practice"
+          placeholder="Select Practice"
+          options={practices.map((practice) => ({
+            label: practice.name,
+            value: String(practice.id),
+          }))}
+          onValueChange={onPracticeChange}
+          required
+        />
+
+        <SelectField
+          form={form}
+          name="subPracticeId"
+          label="Sub Practice"
+          placeholder="Select Sub Practice"
+          options={subPractices.map((subPractice) => ({
+            label: subPractice.name,
+            value: String(subPractice.id),
+          }))}
+          disabled={!form.watch("practiceId")}
+          required
         />
       </div>
     </SectionCard>

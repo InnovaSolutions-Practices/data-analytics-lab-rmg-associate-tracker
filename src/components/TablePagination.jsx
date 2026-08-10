@@ -12,7 +12,7 @@ import {
 
 function TablePagination({ table }) {
   return (
-    <div className="flex items-center justify-between border-t bg-white p-4">
+    <div className="relative z-30 flex flex-col gap-3 border-t border-indigo-100 bg-gradient-to-r from-indigo-50/50 to-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       {/* Left Side */}
       <div className="flex items-center gap-4">
         <p className="text-sm text-muted-foreground">
@@ -38,11 +38,17 @@ function TablePagination({ table }) {
               table.setPageSize(Number(value))
             }
           >
-            <SelectTrigger className="w-20">
+            <SelectTrigger className="h-9 w-[4.5rem] bg-white">
               <SelectValue />
             </SelectTrigger>
 
-            <SelectContent>
+            <SelectContent
+              position="popper"
+              side="top"
+              align="end"
+              sideOffset={6}
+              className="z-[200] min-w-[4.5rem]"
+            >
               <SelectItem value="10">10</SelectItem>
               <SelectItem value="25">25</SelectItem>
               <SelectItem value="50">50</SelectItem>

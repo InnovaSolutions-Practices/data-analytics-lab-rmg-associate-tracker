@@ -138,7 +138,7 @@ const associates = [
     id: 4,
     empId: "107457",
     name: "Sameer Namdeo",
-    status: "RIF",
+    status: "RIF Initiated",
     benchDays: 65,
     benchStartDate: "2025-04-20",
     experience: "7y",

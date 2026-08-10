@@ -3,6 +3,17 @@ import { Link } from "react-router-dom";
 import StatusBadge from "./StatusBadge";
 import StageBadge from "./StageBadge";
 
+function BenchDaysCell({ days }) {
+  const value = Number(days) || 0;
+
+  let colorClass = "text-emerald-600";
+
+  if (value >= 30) colorClass = "text-red-600 font-semibold";
+  else if (value >= 15) colorClass = "text-amber-600 font-semibold";
+
+  return <span className={colorClass}>{value}d</span>;
+}
+
 export const columns = [
   {
     accessorKey: "empId",
@@ -11,7 +22,7 @@ export const columns = [
       <Link
         to={`/associate/${row.original.empId}`}
         onClick={(e) => e.stopPropagation()}
-        className="font-medium text-blue-600 hover:underline"
+        className="font-semibold text-blue-600 hover:text-blue-700 hover:underline"
       >
         {row.original.empId}
       </Link>
@@ -22,11 +33,28 @@ export const columns = [
     accessorKey: "name",
     header: "Name",
     cell: ({ row }) => (
-      <span className="font-medium">
+      <Link
+        to={`/associate/${row.original.empId}`}
+        className="font-medium text-slate-900 hover:text-blue-700"
+      >
         {row.original.name}
-      </span>
+      </Link>
     ),
   },
+
+  // NEW Practice Column
+  {
+  accessorKey: "practiceName",
+  header: "Practice",
+  cell: ({ row }) => (
+    <span
+      className="line-clamp-2 max-w-[220px] text-sm text-slate-700"
+      title={row.original.practiceName || ""}
+    >
+      {row.original.practiceName || "—"}
+    </span>
+  ),
+},
 
   {
     accessorKey: "status",
@@ -37,14 +65,19 @@ export const columns = [
   },
 
   {
-    accessorKey: "benchDays",
-    header: "Days",
-    cell: ({ row }) => `${row.original.benchDays}d`,
+    accessorKey: "grade",
+    header: "Grade",
+    cell: ({ row }) => (
+      <span>{row.original.grade || "—"}</span>
+    ),
   },
 
   {
-    accessorKey: "experience",
-    header: "Exp",
+    accessorKey: "benchDays",
+    header: "Days",
+    cell: ({ row }) => (
+      <BenchDaysCell days={row.original.benchDays} />
+    ),
   },
 
   {
@@ -52,14 +85,27 @@ export const columns = [
     header: "Skills & Tech Stack",
     cell: ({ row }) => {
       const skills = row.original.skills;
-      if (Array.isArray(skills)) return skills.join(", ");
-      return skills ?? "";
+      const text = Array.isArray(skills)
+        ? skills.join(", ")
+        : skills ?? "";
+
+      return (
+        <span
+          className="line-clamp-2 max-w-xs text-sm text-slate-600"
+          title={text}
+        >
+          {text}
+        </span>
+      );
     },
   },
 
   {
     accessorKey: "opportunity",
     header: "Opportunity",
+    cell: ({ row }) => (
+      <span>{row.original.opportunity || "—"}</span>
+    ),
   },
 
   {

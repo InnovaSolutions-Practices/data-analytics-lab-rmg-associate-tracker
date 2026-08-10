@@ -1,5 +1,3 @@
-import { useWatch } from "react-hook-form";
-
 import SectionCard from "./SectionCard";
 
 import {
@@ -7,32 +5,16 @@ import {
   SelectField,
   DateField,
   TextareaField,
-  FileUploadField,
 } from "@/components/common/form";
 
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "@/components/ui/form";
-
-import { Switch } from "@/components/ui/switch";
-
 function DeploymentSection({ form }) {
-  const trainingRequired = useWatch({
-    control: form.control,
-    name: "trainingRequired",
-  });
-
   return (
     <SectionCard
       title="Deployment & Notes"
       subtitle="Opportunity and deployment information"
-      color="bg-emerald-600"
+      color="emerald"
     >
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-
         <TextField
           form={form}
           name="opportunity"
@@ -47,20 +29,8 @@ function DeploymentSection({ form }) {
           placeholder="Select Stage"
           options={[
             {
-              value: "Identified",
-              label: "Identified",
-            },
-            {
-              value: "Submitted",
-              label: "Submitted",
-            },
-            {
               value: "Customer Evaluation",
               label: "Customer Evaluation",
-            },
-            {
-              value: "Interview",
-              label: "Interview",
             },
             {
               value: "Selected",
@@ -79,47 +49,25 @@ function DeploymentSection({ form }) {
           label="Availability Date"
         />
 
-        <FormField
-          control={form.control}
+        <SelectField
+          form={form}
           name="trainingRequired"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                Training Required
-              </FormLabel>
-
-              <FormControl>
-                <div className="flex h-11 items-center rounded-md border px-4">
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-
-                  <span className="ml-3 text-sm">
-                    {field.value ? "Yes" : "No"}
-                  </span>
-                </div>
-              </FormControl>
-            </FormItem>
-          )}
+          label="Training Required"
+          placeholder="Select"
+          options={[
+            {
+              value: "Yes",
+              label: "Yes",
+            },
+            {
+              value: "No",
+              label: "No",
+            },
+          ]}
         />
-
       </div>
 
-      {trainingRequired && (
-        <div className="mt-6">
-          <TextareaField
-            form={form}
-            name="trainingDetails"
-            label="Training Details"
-            placeholder="Mention required trainings..."
-            rows={3}
-          />
-        </div>
-      )}
-
       <div className="mt-6">
-
         <TextareaField
           form={form}
           name="comments"
@@ -127,9 +75,7 @@ function DeploymentSection({ form }) {
           placeholder="Additional remarks..."
           rows={5}
         />
-
       </div>
-
     </SectionCard>
   );
 }

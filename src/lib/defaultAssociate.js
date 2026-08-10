@@ -1,32 +1,46 @@
 export const defaultAssociate = {
+  // Identity
   empId: "",
   name: "",
   phone: "",
   email: "",
 
+  // Practice
+  practiceId: "",
+  subPracticeId: "",
+
+  // Status & Skills
   status: "",
+  grade: "",
 
   benchStartDate: "",
-
-  experience: "",
+  lwdDate: "",
+  allocationDate: "",
 
   primarySkill: "",
-
   secondarySkill: "",
-
   skills: "",
 
+  // Deployment
   opportunity: "",
-
   stage: "",
 
   availabilityDate: "",
 
-  trainingRequired: false,
-
+  trainingRequired: "",
   trainingDetails: "",
 
+  // Training (Learning Journey seed)
+  trainingName: "",
+  assignedBy: "",
+  trainingStatus: "",
+  trainingStartDate: "",
+  trainingCompletionDate: "",
+  trainingDescription: "",
+
   resume: null,
-  
+
   comments: "",
+  location: "",
+  releasedCustomer: "",
 };
