@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="RMG.Api/RMG.Api.csproj" />
+  <Project Path="RMG.Application/RMG.Application.csproj" />
+  <Project Path="RMG.Domain/RMG.Domain.csproj" />
+  <Project Path="RMG.Infrastructure/RMG.Infrastructure.csproj" />
+  <Project Path="RMG.Tests/RMG.Tests.csproj" />
+</Solution>

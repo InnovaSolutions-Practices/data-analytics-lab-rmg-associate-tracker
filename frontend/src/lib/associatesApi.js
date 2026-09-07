@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx";
 
-import { requireSupabase } from "./supabase";
+import { apiClient } from "./apiClient";
 
 import {
   getTodayISO,
@@ -13,29 +13,34 @@ import {
 
 /**
  * ============================================================
+ * REST API ENDPOINT REFERENCE
+ * ============================================================
+ *
+ * GET    /api/associates                     → list all associates
+ * GET    /api/associates/:empId              → single associate (with opportunities & trainings)
+ * GET    /api/associates/:empId/exists       → { exists: boolean }
+ * POST   /api/associates                     → create associate (+ optional seed data)
+ * PUT    /api/associates/:empId              → update associate fields
+ * POST   /api/associates/bulk               → upsert multiple associates
+ * GET    /api/associates/export             → raw rows for Excel export
+ *
+ * POST   /api/opportunities                 → create opportunity
+ * PUT    /api/opportunities/:id             → update opportunity
+ *
+ * POST   /api/trainings                     → create training
+ * PUT    /api/trainings/:id                 → update training
+ *
+ * ============================================================
+ */
+
+/**
+ * ============================================================
  * FETCH ALL ASSOCIATES
  * ============================================================
  */
 
 export async function fetchAssociates() {
-  const { data, error } = await requireSupabase()
-    .from("associates")
-    .select(`
-      *,
-      practices (
-        id,
-        name
-      ),
-      sub_practices (
-        id,
-        name
-      )
-    `)
-    .order("full_name");
-
-  if (error) {
-    throw error;
-  }
+  const data = await apiClient.get("/api/associates");
 
   return (data ?? []).map((row) =>
     mapAssociateFromDb(row)
@@ -47,7 +52,7 @@ export async function fetchAssociates() {
  * DOWNLOAD ALL ASSOCIATES AS EXCEL
  * ============================================================
  *
- * Fetches the latest associate data from Supabase
+ * Fetches the latest associate data from the backend
  * and downloads it as an Excel file.
  *
  * Created At is intentionally NOT included.
@@ -57,7 +62,7 @@ export async function fetchAssociates() {
  */
 
 export async function downloadAssociatesExcel() {
-  // Fetch latest data from Supabase
+  // Fetch latest data from the backend
   const associates = await fetchAssociates();
 
   if (!associates.length) {
@@ -219,67 +224,39 @@ export async function downloadAssociatesExcel() {
  * ============================================================
  * FETCH ASSOCIATE BY EMPLOYEE ID
  * ============================================================
+ *
+ * The backend endpoint is expected to return the associate with
+ * embedded opportunities and trainings arrays. Example shape:
+ *
+ * {
+ *   employee_id: "...",
+ *   ...,
+ *   opportunities: [...],
+ *   trainings: [...],
+ *   practices: { id, name },
+ *   sub_practices: { id, name },
+ * }
+ *
+ * ============================================================
  */
 
 export async function fetchAssociateByEmpId(
   empId
 ) {
-  const {
-    data: associate,
-    error,
-  } = await requireSupabase()
-    .from("associates")
-    .select(`
-      *,
-      practices (
-        id,
-        name
-      ),
-      sub_practices (
-        id,
-        name
-      )
-    `)
-    .eq("employee_id", empId)
-    .single();
+  const data = await apiClient.get(
+    `/api/associates/${encodeURIComponent(empId)}`
+  );
 
-  if (error) {
-    throw error;
-  }
+  const opportunities =
+    data?.opportunities ?? [];
 
-  const [
-    opportunitiesResult,
-    trainingsResult,
-  ] = await Promise.all([
-    requireSupabase()
-      .from("opportunities")
-      .select("*")
-      .eq("associate_id", empId)
-      .order("opportunity_date", {
-        ascending: false,
-      }),
-
-    requireSupabase()
-      .from("trainings")
-      .select("*")
-      .eq("associate_id", empId)
-      .order("start_date", {
-        ascending: false,
-      }),
-  ]);
-
-  if (opportunitiesResult.error) {
-    throw opportunitiesResult.error;
-  }
-
-  if (trainingsResult.error) {
-    throw trainingsResult.error;
-  }
+  const trainings =
+    data?.trainings ?? [];
 
   return mapAssociateFromDb(
-    associate,
-    opportunitiesResult.data ?? [],
-    trainingsResult.data ?? []
+    data,
+    opportunities,
+    trainings
   );
 }
 
@@ -287,77 +264,49 @@ export async function fetchAssociateByEmpId(
  * ============================================================
  * EMPLOYEE ID EXISTS
  * ============================================================
+ *
+ * .NET endpoint:
+ *   GET /api/associates/{empId}/exists
+ *   → 200 { exists: true } | 200 { exists: false }
+ *
+ * ============================================================
  */
 
 export async function employeeIdExists(
   empId
 ) {
-  const {
-    data,
-    error,
-  } = await requireSupabase()
-    .from("associates")
-    .select("employee_id")
-    .eq("employee_id", empId)
-    .maybeSingle();
+  const result = await apiClient.get(
+    `/api/associates/${encodeURIComponent(empId)}/exists`
+  );
 
-  if (error) {
-    throw error;
-  }
-
-  return Boolean(data);
+  return Boolean(result?.exists);
 }
 
 /**
  * ============================================================
  * CREATE ASSOCIATE
  * ============================================================
+ *
+ * Sends the associate payload in a single request.
+ * If an initial opportunity or training was entered in the form,
+ * they are included in the body so the backend can insert them
+ * transactionally.
+ *
+ * .NET endpoint:
+ *   POST /api/associates
+ *   Body: { ...associateFields, initialOpportunity?, initialTraining? }
+ *   → 201 { employee_id: "..." } | 200
+ *
+ * ============================================================
  */
 
 export async function createAssociate(
   formValues
 ) {
-  const supabase =
-    requireSupabase();
-
   const associatePayload =
     mapAssociateToDb(formValues);
 
-  console.log(
-    "FORM VALUES:",
-    formValues
-  );
-
-  console.log(
-    "PAYLOAD:",
-    associatePayload
-  );
-
-  const {
-    data,
-    error,
-  } = await supabase
-    .from("associates")
-    .insert(associatePayload)
-    .select()
-    .single();
-
-  console.log(
-    "INSERTED ROW:",
-    data
-  );
-
-  if (error) {
-    console.error(
-      "INSERT ERROR:",
-      error
-    );
-
-    throw error;
-  }
-
-  const associateId =
-    associatePayload.employee_id;
+  const body = { ...associatePayload };
 
   /**
    * Seed Opportunity
@@ -365,9 +314,9 @@ export async function createAssociate(
   if (
     formValues.opportunity?.trim()
   ) {
-    const opportunityPayload =
+    body.initialOpportunity =
       mapOpportunityToDb(
-        associateId,
+        associatePayload.employee_id,
         {
           title:
             formValues.opportunity.trim(),
@@ -387,18 +336,6 @@ export async function createAssociate(
             null,
         }
       );
-
-    const {
-      error: opportunityError,
-    } = await supabase
-      .from("opportunities")
-      .insert(
-        opportunityPayload
-      );
-
-    if (opportunityError) {
-      throw opportunityError;
-    }
   }
 
   /**
@@ -407,9 +344,9 @@ export async function createAssociate(
   if (
     formValues.trainingName?.trim()
   ) {
-    const trainingPayload =
+    body.initialTraining =
       mapTrainingToDb(
-        associateId,
+        associatePayload.employee_id,
         {
           title:
             formValues.trainingName.trim(),
@@ -432,26 +369,26 @@ export async function createAssociate(
             formValues.trainingDescription,
         }
       );
-
-    const {
-      error: trainingError,
-    } = await supabase
-      .from("trainings")
-      .insert(
-        trainingPayload
-      );
-
-    if (trainingError) {
-      throw trainingError;
-    }
   }
 
-  return associateId;
+  await apiClient.post(
+    "/api/associates",
+    body
+  );
+
+  return associatePayload.employee_id;
 }
 
 /**
  * ============================================================
  * BULK CREATE ASSOCIATES
+ * ============================================================
+ *
+ * .NET endpoint:
+ *   POST /api/associates/bulk
+ *   Body: AssociateDbPayload[]
+ *   → 200 { employee_id: string }[]
+ *
  * ============================================================
  */
 
@@ -467,19 +404,10 @@ export async function bulkCreateAssociates(
           )
   );
 
-  const {
-    data,
-    error,
-  } = await requireSupabase()
-    .from("associates")
-    .upsert(payload, {
-      onConflict: "employee_id",
-    })
-    .select("employee_id");
-
-  if (error) {
-    throw error;
-  }
+  const data = await apiClient.post(
+    "/api/associates/bulk",
+    payload
+  );
 
   return data ?? [];
 }
@@ -487,6 +415,13 @@ export async function bulkCreateAssociates(
 /**
  * ============================================================
  * UPDATE ASSOCIATE
+ * ============================================================
+ *
+ * .NET endpoint:
+ *   PUT /api/associates/{empId}
+ *   Body: AssociateUpdatePayload (employee_id excluded)
+ *   → 204 No Content
+ *
  * ============================================================
  */
 
@@ -502,21 +437,22 @@ export async function updateAssociate(
 
   delete payload.employee_id;
 
-  const {
-    error,
-  } = await requireSupabase()
-    .from("associates")
-    .update(payload)
-    .eq("employee_id", empId);
-
-  if (error) {
-    throw error;
-  }
+  await apiClient.put(
+    `/api/associates/${encodeURIComponent(empId)}`,
+    payload
+  );
 }
 
 /**
  * ============================================================
  * CREATE OPPORTUNITY
+ * ============================================================
+ *
+ * .NET endpoint:
+ *   POST /api/opportunities
+ *   Body: OpportunityDbPayload
+ *   → 201 { id: number }
+ *
  * ============================================================
  */
 
@@ -530,25 +466,24 @@ export async function createOpportunity(
       form
     );
 
-  const {
-    data,
-    error,
-  } = await requireSupabase()
-    .from("opportunities")
-    .insert(payload)
-    .select("id")
-    .single();
+  const data = await apiClient.post(
+    "/api/opportunities",
+    payload
+  );
 
-  if (error) {
-    throw error;
-  }
-
-  return data.id;
+  return data?.id;
 }
 
 /**
  * ============================================================
  * UPDATE OPPORTUNITY
+ * ============================================================
+ *
+ * .NET endpoint:
+ *   PUT /api/opportunities/{id}
+ *   Body: OpportunityUpdatePayload (associate_id excluded)
+ *   → 204 No Content
+ *
  * ============================================================
  */
 
@@ -565,17 +500,12 @@ export async function updateOpportunity(
     form
   );
 
-  const {
-    error,
-  } = await requireSupabase()
-    .from("opportunities")
-    .update(payload)
-    .eq("id", id);
-
-  if (error) {
-    throw error;
-  }
+  await apiClient.put(
+    `/api/opportunities/${id}`,
+    payload
+  );
 }
+
 /**
  * ============================================================
  * FETCH ASSOCIATES FOR EXCEL EXPORT
@@ -586,28 +516,17 @@ export async function updateOpportunity(
  *
  * This is used specifically by excelexport.js.
  *
+ * .NET endpoint:
+ *   GET /api/associates/export
+ *   → AssociateExportRow[] (snake_case, includes practices & sub_practices)
+ *
  * ============================================================
  */
 
 export async function fetchAssociatesForExport() {
-  const { data, error } = await requireSupabase()
-    .from("associates")
-    .select(`
-      *,
-      practices (
-        id,
-        name
-      ),
-      sub_practices (
-        id,
-        name
-      )
-    `)
-    .order("full_name");
-
-  if (error) {
-    throw error;
-  }
+  const data = await apiClient.get(
+    "/api/associates/export"
+  );
 
   return data ?? [];
 }
@@ -615,6 +534,13 @@ export async function fetchAssociatesForExport() {
 /**
  * ============================================================
  * CREATE TRAINING
+ * ============================================================
+ *
+ * .NET endpoint:
+ *   POST /api/trainings
+ *   Body: TrainingDbPayload
+ *   → 201 { id: number }
+ *
  * ============================================================
  */
 
@@ -628,25 +554,24 @@ export async function createTraining(
       form
     );
 
-  const {
-    data,
-    error,
-  } = await requireSupabase()
-    .from("trainings")
-    .insert(payload)
-    .select("id")
-    .single();
+  const data = await apiClient.post(
+    "/api/trainings",
+    payload
+  );
 
-  if (error) {
-    throw error;
-  }
-
-  return data.id;
+  return data?.id;
 }
 
 /**
  * ============================================================
  * UPDATE TRAINING
+ * ============================================================
+ *
+ * .NET endpoint:
+ *   PUT /api/trainings/{id}
+ *   Body: TrainingUpdatePayload (associate_id excluded)
+ *   → 204 No Content
+ *
  * ============================================================
  */
 
@@ -663,14 +588,8 @@ export async function updateTraining(
     form
   );
 
-  const {
-    error,
-  } = await requireSupabase()
-    .from("trainings")
-    .update(payload)
-    .eq("id", id);
-
-  if (error) {
-    throw error;
-  }
+  await apiClient.put(
+    `/api/trainings/${id}`,
+    payload
+  );
 }

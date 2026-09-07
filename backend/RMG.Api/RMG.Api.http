@@ -1,0 +1,6 @@
+@RMG.Api_HostAddress = http://localhost:5046
+
+GET {{RMG.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

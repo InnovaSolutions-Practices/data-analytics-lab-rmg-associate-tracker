@@ -8,7 +8,7 @@ import {
 
 import { validateBulkRows } from "./bulkAssociateSchema";
 
-import { supabase } from "./supabase";
+import { apiClient } from "./apiClient";
 
 /**
  * ============================================================
@@ -425,51 +425,30 @@ function createEmptyMappedRow() {
  * LOAD PRACTICE / SUB PRACTICE LOOKUPS
  * ============================================================
  *
- * Fetch these only once for the complete Excel upload.
+ * Fetches practices and sub-practices in parallel from the
+ * backend API once per Excel upload session.
  *
- * This avoids making a Supabase request for every row.
+ * .NET endpoints:
+ *   GET /api/practices          → { id, name }[]
+ *   GET /api/sub-practices      → { id, name, practice_id }[]
+ *
+ * ============================================================
  */
 
 async function loadPracticeLookups() {
   /**
    * ----------------------------------------------------------
-   * Load Practices
+   * Load Practices and Sub Practices in parallel
    * ----------------------------------------------------------
    */
 
-  const {
-    data: practices,
-    error: practiceError,
-  } = await supabase
-    .from("practices")
-    .select("id, name");
-
-  if (practiceError) {
-    throw new Error(
-      `Failed to load practices: ${practiceError.message}`
-    );
-  }
-
-  /**
-   * ----------------------------------------------------------
-   * Load Sub Practices
-   * ----------------------------------------------------------
-   */
-
-  const {
-    data: subPractices,
-    error: subPracticeError,
-  } = await supabase
-    .from("sub_practices")
-    .select(
-      "id, name, practice_id"
-    );
-
-  if (subPracticeError) {
-    throw new Error(
-      `Failed to load sub practices: ${subPracticeError.message}`
-    );
-  }
+  const [
+    practices,
+    subPractices,
+  ] = await Promise.all([
+    apiClient.get("/api/practices"),
+    apiClient.get("/api/sub-practices"),
+  ]);
 
   /**
    * ----------------------------------------------------------
@@ -497,9 +476,7 @@ async function loadPracticeLookups() {
    * ----------------------------------------------------------
    * Sub Practice lookup
    *
-   * Key:
-   *
-   * practiceId + subPracticeName
+   * Key: practiceId + subPracticeName
    *
    * This prevents the same sub-practice name under
    * different practices from being incorrectly matched.

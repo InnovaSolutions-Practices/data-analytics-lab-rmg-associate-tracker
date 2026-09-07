@@ -159,9 +159,8 @@ function formatImportError(error) {
 
   if (message.includes("check_status")) {
     return (
-      "Supabase rejected a Type/Status value. Run sql/update_status_constraint.sql " +
-      "in Supabase SQL Editor (fix typos: use CHECK not CHFCK, and check_status not check_statuss), " +
-      "then try Import again."
+      "The server rejected a Type/Status value. Ensure the status value is one of the accepted options " +
+      "and try Import again."
     );
   }
 
@@ -327,7 +326,7 @@ function BulkUploadDialog({ open, onOpenChange, onSuccess }) {
               </h3>
               <p className="relative mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
                 <span className="font-bold text-emerald-700">{importedCount}</span>{" "}
-                associate{importedCount === 1 ? "" : "s"} saved to Supabase. The
+                associate{importedCount === 1 ? "" : "s"} saved successfully. The
                 dashboard has been refreshed.
               </p>
               <div className="relative mt-8 flex flex-wrap justify-center gap-3">

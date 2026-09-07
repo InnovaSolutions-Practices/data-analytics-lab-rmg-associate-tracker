@@ -1,23 +1,39 @@
 # ==========================
-# Dependencies
+# Frontend — Dependencies
 # ==========================
-node_modules/
+frontend/node_modules/
+frontend/.pnp
+frontend/.pnp.js
 
 # ==========================
-# Build Output
+# Frontend — Build Output
 # ==========================
-dist/
-dist-ssr/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
 
 # ==========================
-# Environment Variables
+# Frontend — Environment Variables
 # ==========================
-.env
-.env.*
-!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+frontend/*.local
 
-# Local environment files
-*.local
+# ==========================
+# .NET Backend — Build Artifacts
+# ==========================
+backend/**/bin/
+backend/**/obj/
+backend/**/*.user
+
+# ==========================
+# .NET Backend — Secrets (never commit)
+# ==========================
+backend/RMG.Api/appsettings.Development.json
+backend/**/*.pfx
+backend/**/*.key
+backend/**/efbundle*
 
 # ==========================
 # Logs
@@ -28,30 +44,32 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
-
-# ==========================
-# Vite Cache
-# ==========================
-node_modules/.vite/
 
 # ==========================
 # Test Coverage
 # ==========================
 coverage/
+frontend/coverage/
 
 # ==========================
 # Editor Files
 # ==========================
 .vscode/*
 !.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
 .idea/
+*.suo
+*.user
+*.ntvs*
+*.njsproj
 
 # ==========================
 # OS Files
 # ==========================
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # ==========================
 # Temporary Files
@@ -59,12 +77,4 @@ Thumbs.db
 *.tmp
 *.temp
 *.sw?
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-
-# ==========================
-# Optional
-# ==========================
 *.pid

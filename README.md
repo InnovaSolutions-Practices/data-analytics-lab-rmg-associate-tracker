@@ -1,16 +1,80 @@
-# React + Vite
+# RMG Associate Resource Management Portal
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Enterprise bench management and resource matching portal for InnovaSolutions.
 
-Currently, two official plugins are available:
+## Repository Structure
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```
+rmg-associate-tracker/
+├── frontend/               ← React 19 + Vite + Tailwind (shadcn/ui)
+│   ├── src/
+│   │   ├── components/     ← All UI components
+│   │   ├── pages/          ← AssociateList, Dashboard, etc.
+│   │   ├── services/       ← API client (fetch wrappers)
+│   │   └── lib/            ← Utilities
+│   ├── public/
+│   ├── index.html
+│   ├── vite.config.js
+│   ├── package.json
+│   └── .env.example        ← Copy to .env and set VITE_API_BASE_URL
+│
+├── backend/                ← ASP.NET Core 8 Web API (.NET 8 LTS)
+│   ├── RMG.Api/            ← Controllers, Program.cs, appsettings
+│   ├── RMG.Application/    ← Interfaces, DTOs
+│   ├── RMG.Infrastructure/ ← EF Core, Sync services, Matching engine
+│   ├── RMG.Domain/         ← Entities, Enums
+│   ├── RMG.Tests/          ← Unit tests
+│   ├── RMG.slnx            ← .NET Solution file
+│   ├── start-api.bat       ← One-click dev API start
+│   └── grant_db_access.sql ← First-time DB access setup
+│
+├── .gitignore
+├── README.md
+└── Sql queries.txt         ← Reference SQL queries
+```
 
-## React Compiler
+## Quick Start
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Prerequisites
+- Node.js 18+ and npm
+- .NET 8 SDK
+- SQL Server Express (`GGKU5DELL1648\SQLEXPRESS`) with `RMGPortalDB`
 
-## Expanding the ESLint configuration
+### 1. Backend Setup
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```cmd
+:: Grant DB access (run in SSMS once):
+backend\grant_db_access.sql
+
+:: Start the API:
+backend\start-api.bat
+:: API runs at http://localhost:5062
+:: Swagger UI at http://localhost:5062/swagger
+```
+
+### 2. Frontend Setup
+
+```cmd
+cd frontend
+copy .env.example .env
+:: Edit .env: set VITE_API_BASE_URL=http://localhost:5062
+
+npm install
+npm run dev
+:: App runs at http://localhost:5173
+```
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 19, Vite, Tailwind CSS v4, shadcn/ui |
+| Backend | ASP.NET Core 8, EF Core 8, Dapper |
+| Database (target) | SQL Server Express — RMGPortalDB |
+| Database (source 1) | ePAS SQL Server (10.118.21.216) — read-only sync |
+| Database (source 2) | ECP_dev SQL Server (ACSGDKPA001) — read-only sync |
+
+## API Base URL
+
+- **Development**: `http://localhost:5062`  
+- Set in `frontend/.env` as `VITE_API_BASE_URL`

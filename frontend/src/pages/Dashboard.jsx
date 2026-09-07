@@ -50,7 +50,7 @@ function Dashboard() {
 
       setError(
         isNetworkError
-          ? "Cannot reach Supabase. Check your VITE_SUPABASE_URL in .env matches Project Settings → API, then restart the dev server."
+          ? "Cannot reach the server. Check that VITE_API_BASE_URL is set in .env and the backend is running, then restart the dev server."
           : message
       );
 
@@ -145,7 +145,7 @@ function Dashboard() {
           </div>
 
           <span className="hidden rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 sm:inline-flex">
-            Live from Supabase
+            Live Data
           </span>
         </div>
 
