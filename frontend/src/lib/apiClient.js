@@ -80,11 +80,18 @@ async function request(method, path, body) {
     try {
       const err = await res.json();
       // Support common .NET ProblemDetails format as well as custom { message }
-      message =
-        err?.message ??
-        err?.title ??
-        err?.error ??
-        message;
+      if (err?.errors && typeof err.errors === "object") {
+        const detailMessages = Object.entries(err.errors)
+          .map(([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join(", ") : msgs}`)
+          .join("; ");
+        message = detailMessages || err?.title || message;
+      } else {
+        message =
+          err?.message ??
+          err?.title ??
+          err?.error ??
+          message;
+      }
     } catch {
       // Body was not JSON — keep the status code message
     }

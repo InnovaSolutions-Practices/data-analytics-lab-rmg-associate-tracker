@@ -100,6 +100,20 @@ function normalizeAssociate(associate) {
         : [],
 
     // =====================================================
+    // DEPLOYMENT / OPPORTUNITY
+    // =====================================================
+
+    opportunity:
+      (associate?.opportunity && associate.opportunity !== "—" && associate.opportunity !== "-")
+        ? associate.opportunity
+        : associate?.opportunities?.[0]?.title || "—",
+
+    stage:
+      (associate?.stage && associate.stage !== "—" && associate.stage !== "-")
+        ? associate.stage
+        : associate?.opportunities?.[0]?.stage || "—",
+
+    // =====================================================
     // JOURNEYS
     // =====================================================
 
@@ -731,10 +745,18 @@ function AssociateDetails() {
               values
             );
 
+          const outcome =
+            values.status === "selected"
+              ? "Selected"
+              : values.status === "rejected"
+                ? "Rejected"
+                : "Customer Evaluation";
+
           setAssociate(
             (prev) => ({
               ...prev,
-
+              opportunity: values.title || prev.opportunity,
+              stage: outcome || prev.stage,
               opportunities: [
                 mapOpportunityFromDb(
                   {
@@ -746,15 +768,8 @@ function AssociateDetails() {
                     opportunity_date:
                       values.date ||
                       null,
-                    stage: null,
-                    outcome:
-                      values.status ===
-                      "selected"
-                        ? "Selected"
-                        : values.status ===
-                            "rejected"
-                          ? "Rejected"
-                          : "Customer Evaluation",
+                    stage: outcome,
+                    outcome: outcome,
                     notes:
                       values.description ||
                       null,
@@ -771,10 +786,18 @@ function AssociateDetails() {
             values
           );
 
+          const outcome =
+            values.status === "selected"
+              ? "Selected"
+              : values.status === "rejected"
+                ? "Rejected"
+                : "Customer Evaluation";
+
           setAssociate(
             (prev) => ({
               ...prev,
-
+              opportunity: values.title || prev.opportunity,
+              stage: outcome || prev.stage,
               opportunities:
                 prev.opportunities.map(
                   (
@@ -794,15 +817,8 @@ function AssociateDetails() {
                             opportunity_date:
                               values.date ||
                               null,
-                            stage: null,
-                            outcome:
-                              values.status ===
-                              "selected"
-                                ? "Selected"
-                                : values.status ===
-                                    "rejected"
-                                  ? "Rejected"
-                                  : "Customer Evaluation",
+                            stage: outcome,
+                            outcome: outcome,
                             notes:
                               values.description ||
                               null,

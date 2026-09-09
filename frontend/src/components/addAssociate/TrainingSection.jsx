@@ -19,13 +19,11 @@ function TrainingSection({ form }) {
   useEffect(() => {
     const today = new Date().toISOString().split("T")[0];
 
-    // Auto-populate completion date when training is completed
+    // Auto-populate completion date when training is completed if not already set
     if (trainingStatus === "completed") {
       if (!form.getValues("trainingCompletionDate")) {
         form.setValue("trainingCompletionDate", today);
       }
-    } else {
-      form.setValue("trainingCompletionDate", "");
     }
   }, [trainingStatus, form]);
 
@@ -81,7 +79,6 @@ function TrainingSection({ form }) {
           form={form}
           name="trainingCompletionDate"
           label="Completion Date"
-          disabled
         />
       </div>
 

@@ -24,14 +24,30 @@ public sealed class AssociateService : IAssociateService
 
     public async Task<List<AssociateListItemDto>> GetAllAsync(CancellationToken ct = default)
     {
-        var rows = await _db.Employees
-            .Include(e => e.BenchStatuses)
-            .Include(e => e.Skills).ThenInclude(es => es.Skill)
-            .Include(e => e.Competencies).ThenInclude(ec => ec.Competency)
-            .Include(e => e.Projects).ThenInclude(ep => ep.Project)
-            .OrderBy(e => e.FirstName)
-            .ThenBy(e => e.LastName)
-            .ToListAsync(ct);
+        List<Employee> rows;
+        try
+        {
+            rows = await _db.Employees
+                .Include(e => e.BenchStatuses)
+                .Include(e => e.Skills).ThenInclude(es => es.Skill)
+                .Include(e => e.Competencies).ThenInclude(ec => ec.Competency)
+                .Include(e => e.Projects).ThenInclude(ep => ep.Project)
+                .Include(e => e.Opportunities)
+                .OrderBy(e => e.FirstName)
+                .ThenBy(e => e.LastName)
+                .ToListAsync(ct);
+        }
+        catch
+        {
+            rows = await _db.Employees
+                .Include(e => e.BenchStatuses)
+                .Include(e => e.Skills).ThenInclude(es => es.Skill)
+                .Include(e => e.Competencies).ThenInclude(ec => ec.Competency)
+                .Include(e => e.Projects).ThenInclude(ep => ep.Project)
+                .OrderBy(e => e.FirstName)
+                .ThenBy(e => e.LastName)
+                .ToListAsync(ct);
+        }
 
         return rows.Select(MapToListItem).ToList();
     }
@@ -53,7 +69,31 @@ public sealed class AssociateService : IAssociateService
             .Include(e => e.Projects).ThenInclude(ep => ep.Project)
             .FirstOrDefaultAsync(e => e.EmployeeNumber == trimmed || e.EmployeeId.ToString() == trimmed, ct);
 
-        return e is null ? null : MapToDto(e);
+        if (e is null) return null;
+
+        List<Opportunity> dbOpps = [];
+        try
+        {
+            dbOpps = await _db.Opportunities
+                .Where(o => o.EmployeeId == e.EmployeeId || o.EmployeeNumber == e.EmployeeNumber)
+                .OrderByDescending(o => o.OpportunityDate)
+                .ThenByDescending(o => o.CreatedAt)
+                .ToListAsync(ct);
+        }
+        catch { }
+
+        List<Training> dbTrainings = [];
+        try
+        {
+            dbTrainings = await _db.Trainings
+                .Where(t => t.EmployeeId == e.EmployeeId || t.EmployeeNumber == e.EmployeeNumber)
+                .OrderByDescending(t => t.StartDate)
+                .ThenByDescending(t => t.CreatedAt)
+                .ToListAsync(ct);
+        }
+        catch { }
+
+        return MapToDto(e, dbOpps, dbTrainings);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -147,6 +187,48 @@ public sealed class AssociateService : IAssociateService
                     UpdatedAt        = DateTime.UtcNow
                 });
             }
+        }
+
+        // Seed initial opportunity if provided
+        if (!string.IsNullOrWhiteSpace(req.Opportunity))
+        {
+            var oppId = Guid.NewGuid();
+            var opp = new Opportunity
+            {
+                OpportunityId   = oppId,
+                EmployeeId      = employee.EmployeeId,
+                EmployeeNumber  = employee.EmployeeNumber,
+                OpportunityName = req.Opportunity,
+                OpportunityDate = ParseDate(req.AllocationDate) ?? benchStatus.BenchStartDate,
+                Stage           = req.Stage ?? "Customer Evaluation",
+                Outcome         = req.Stage ?? "Customer Evaluation",
+                Notes           = req.Comments,
+                Status          = "progress",
+                CreatedAt       = DateTime.UtcNow,
+                UpdatedAt       = DateTime.UtcNow
+            };
+            try { _db.Opportunities.Add(opp); } catch { }
+        }
+
+        // Seed initial training if provided
+        if (!string.IsNullOrWhiteSpace(req.TrainingName))
+        {
+            var trainId = Guid.NewGuid();
+            var tr = new Training
+            {
+                TrainingId      = trainId,
+                EmployeeId      = employee.EmployeeId,
+                EmployeeNumber  = employee.EmployeeNumber,
+                TrainingTopic   = req.TrainingName,
+                StartDate       = ParseDate(req.TrainingStartDate) ?? benchStatus.BenchStartDate,
+                CompletionDate  = ParseDate(req.TrainingCompletionDate),
+                Status          = req.TrainingStatus ?? "Not started",
+                AssignedBy      = req.TrainingAssignedBy,
+                Notes           = req.TrainingDescription,
+                CreatedAt       = DateTime.UtcNow,
+                UpdatedAt       = DateTime.UtcNow
+            };
+            try { _db.Trainings.Add(tr); } catch { }
         }
 
         await _db.SaveChangesAsync(ct);
@@ -302,6 +384,22 @@ public sealed class AssociateService : IAssociateService
         var proj  = e.Projects.FirstOrDefault(p => p.IsActive) ?? e.Projects.OrderByDescending(p => p.StartDate).FirstOrDefault();
         var skillsStr = string.Join(", ", e.Skills.Where(s => s.Skill != null).Select(s => s.Skill!.SkillName));
 
+        var latestOpp = e.Opportunities?
+            .OrderByDescending(o => o.OpportunityDate)
+            .ThenByDescending(o => o.CreatedAt)
+            .FirstOrDefault();
+
+        var inMemOpp = OpportunityService.GetByAssociate(e.EmployeeNumber).FirstOrDefault();
+
+        var oppTitle = latestOpp?.OpportunityName
+                    ?? inMemOpp?.Title
+                    ?? proj?.Project?.ProjectName
+                    ?? proj?.ProjectRole;
+
+        var oppStage = latestOpp?.Stage
+                    ?? inMemOpp?.Stage
+                    ?? (proj?.IsActive == true ? "Active" : null);
+
         return new AssociateListItemDto(
             EmpId:           e.EmployeeNumber,
             Name:            e.FullName,
@@ -310,8 +408,8 @@ public sealed class AssociateService : IAssociateService
             BenchDays:       CalcBenchDays(bench?.BenchStartDate),
             BenchStartDate:  FormatDate(bench?.BenchStartDate),
             Skills:          skillsStr,
-            Opportunity:     proj?.Project?.ProjectName ?? proj?.ProjectRole,
-            Stage:           proj?.IsActive == true ? "Active" : null,
+            Opportunity:     oppTitle,
+            Stage:           oppStage,
             PracticeId:      comp?.CompetencyId,
             PracticeName:    comp?.Competency?.Name,
             SubPracticeId:   comp?.EmployeeCompetencyId,
@@ -320,7 +418,7 @@ public sealed class AssociateService : IAssociateService
         );
     }
 
-    private static AssociateDto MapToDto(Employee e)
+    private static AssociateDto MapToDto(Employee e, List<Opportunity>? databaseOpps = null, List<Training>? databaseTrainings = null)
     {
         var bench = e.BenchStatuses.FirstOrDefault();
         var comp  = e.Competencies.FirstOrDefault();
@@ -341,10 +439,68 @@ public sealed class AssociateService : IAssociateService
             UpdatedAt:   DateTime.UtcNow
         )).ToList();
 
-        // Include interactive opportunities
-        opps.AddRange(OpportunityService.GetByAssociate(e.EmployeeNumber));
+        // Include opportunities from DB
+        var sourceOpps = databaseOpps ?? e.Opportunities?.ToList() ?? [];
+        var dbOpps = sourceOpps.Select(o => new OpportunityDto(
+            Id:          o.OpportunityId,
+            AssociateId: e.EmployeeNumber,
+            Title:       o.OpportunityName,
+            Date:        FormatDate(o.OpportunityDate),
+            Stage:       o.Stage,
+            Outcome:     o.Outcome,
+            Description: o.Notes,
+            Status:      o.Status ?? "progress",
+            Badges:      string.IsNullOrWhiteSpace(o.Stage) ? [] : [o.Stage],
+            CreatedAt:   o.CreatedAt,
+            UpdatedAt:   o.UpdatedAt
+        )).ToList();
+        opps.AddRange(dbOpps);
 
-        var trainings = TrainingService.GetByAssociate(e.EmployeeNumber);
+        // Include in-memory opportunities (avoid duplicates)
+        foreach (var inMem in OpportunityService.GetByAssociate(e.EmployeeNumber))
+        {
+            if (!opps.Any(o => o.Id == inMem.Id || (o.Title == inMem.Title && o.Date == inMem.Date)))
+                opps.Add(inMem);
+        }
+
+        // Include trainings from DB
+        var sourceTrainings = databaseTrainings ?? e.Trainings?.ToList() ?? [];
+        var trainings = sourceTrainings.Select(t => new TrainingDto(
+            Id:             t.TrainingId,
+            AssociateId:    e.EmployeeNumber,
+            Title:          t.TrainingTopic,
+            Date:           FormatDate(t.StartDate),
+            CompletionDate: FormatDate(t.CompletionDate),
+            Status:         t.Status,
+            AssignedBy:     t.AssignedBy,
+            Description:    t.Notes,
+            Badges:         string.IsNullOrWhiteSpace(t.Status) ? [] : [t.Status],
+            CreatedAt:      t.CreatedAt,
+            UpdatedAt:      t.UpdatedAt
+        )).ToList();
+
+        // Include in-memory trainings (avoid duplicates)
+        foreach (var inMem in TrainingService.GetByAssociate(e.EmployeeNumber))
+        {
+            if (!trainings.Any(t => t.Id == inMem.Id || (t.Title == inMem.Title && t.Date == inMem.Date)))
+                trainings.Add(inMem);
+        }
+
+        // Determine current opportunity and stage
+        var latestDbOpp = sourceOpps.OrderByDescending(o => o.OpportunityDate).ThenByDescending(o => o.CreatedAt).FirstOrDefault();
+        var inMemOpp = OpportunityService.GetByAssociate(e.EmployeeNumber).FirstOrDefault();
+        var explicitOpp = opps.FirstOrDefault(o => o.Title != "Project Allocation");
+
+        var currentOpportunity = latestDbOpp?.OpportunityName
+                              ?? inMemOpp?.Title
+                              ?? explicitOpp?.Title
+                              ?? proj?.Project?.ProjectName
+                              ?? proj?.ProjectRole;
+
+        var currentStage = latestDbOpp?.Stage
+                        ?? inMemOpp?.Stage
+                        ?? explicitOpp?.Stage
+                        ?? (proj?.IsActive == true ? "Active" : null);
 
         return new AssociateDto(
             EmpId:            e.EmployeeNumber,
@@ -360,8 +516,8 @@ public sealed class AssociateService : IAssociateService
             Skills:           skillsStr,
             Location:         e.Location,
             ReleasedCustomer: null,
-            Opportunity:      proj?.Project?.ProjectName ?? proj?.ProjectRole,
-            Stage:            proj?.IsActive == true ? "Active" : null,
+            Opportunity:      currentOpportunity,
+            Stage:            currentStage,
             Training:         trainings.FirstOrDefault()?.Title,
             Comments:         bench?.Reason,
             PracticeId:       comp?.CompetencyId,

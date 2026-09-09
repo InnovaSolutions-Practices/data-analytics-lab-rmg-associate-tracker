@@ -29,6 +29,10 @@ public sealed class RmgDbContext : DbContext
     public DbSet<RequirementSkill> RequirementSkills => Set<RequirementSkill>();
     public DbSet<RequirementMatch> RequirementMatches => Set<RequirementMatch>();
 
+    // ── Opportunity & Training ───────────────────────────────────────
+    public DbSet<Opportunity> Opportunities => Set<Opportunity>();
+    public DbSet<Training>    Trainings    => Set<Training>();
+
     protected override void OnModelCreating(ModelBuilder mb)
     {
         // ── Employee ─────────────────────────────────────────────────
@@ -59,6 +63,14 @@ public sealed class RmgDbContext : DbContext
              .HasForeignKey(x => x.EmployeeId);
 
             e.HasMany(x => x.Projects)
+             .WithOne(x => x.Employee)
+             .HasForeignKey(x => x.EmployeeId);
+
+            e.HasMany(x => x.Opportunities)
+             .WithOne(x => x.Employee)
+             .HasForeignKey(x => x.EmployeeId);
+
+            e.HasMany(x => x.Trainings)
              .WithOne(x => x.Employee)
              .HasForeignKey(x => x.EmployeeId);
         });
@@ -198,6 +210,39 @@ public sealed class RmgDbContext : DbContext
             e.Property(x => x.ResumeScore).HasColumnType("decimal(5,2)");
             e.Property(x => x.AvailabilityScore).HasColumnType("decimal(5,2)");
             e.Property(x => x.BenchScore).HasColumnType("decimal(5,2)");
+        });
+
+        // ── Opportunity ──────────────────────────────────────────────
+        mb.Entity<Opportunity>(e =>
+        {
+            e.ToTable("Opportunity");
+            e.HasKey(x => x.OpportunityId);
+            e.Property(x => x.OpportunityName).IsRequired().HasMaxLength(200);
+            e.Property(x => x.EmployeeNumber).IsRequired().HasMaxLength(50);
+            e.Property(x => x.Stage).HasMaxLength(100);
+            e.Property(x => x.Outcome).HasMaxLength(100);
+            e.Property(x => x.Status).HasMaxLength(50);
+
+            e.HasOne(x => x.Employee)
+             .WithMany(x => x.Opportunities)
+             .HasForeignKey(x => x.EmployeeId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── Training ─────────────────────────────────────────────────
+        mb.Entity<Training>(e =>
+        {
+            e.ToTable("Training");
+            e.HasKey(x => x.TrainingId);
+            e.Property(x => x.TrainingTopic).IsRequired().HasMaxLength(200);
+            e.Property(x => x.EmployeeNumber).IsRequired().HasMaxLength(50);
+            e.Property(x => x.Status).HasMaxLength(50).HasDefaultValue("Not started");
+            e.Property(x => x.AssignedBy).HasMaxLength(100);
+
+            e.HasOne(x => x.Employee)
+             .WithMany(x => x.Trainings)
+             .HasForeignKey(x => x.EmployeeId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

@@ -125,22 +125,147 @@ public record OpportunityDto(
     DateTime UpdatedAt
 );
 
-public record CreateOpportunityRequest(
-    string AssociateId,
-    string Title,
-    string? Date,
-    string? Stage,
-    string? Outcome,
-    string? Description
-);
+public class CreateOpportunityRequest
+{
+    private string? _associateId;
+    public string AssociateId
+    {
+        get => !string.IsNullOrWhiteSpace(_associateId) ? _associateId
+             : !string.IsNullOrWhiteSpace(EmployeeId) ? EmployeeId
+             : !string.IsNullOrWhiteSpace(EmployeeNumber) ? EmployeeNumber
+             : !string.IsNullOrWhiteSpace(EmpId) ? EmpId
+             : string.Empty;
+        set => _associateId = value;
+    }
+    public string? EmployeeId { get; set; }
+    public string? EmployeeNumber { get; set; }
+    public string? EmpId { get; set; }
 
-public record UpdateOpportunityRequest(
-    string Title,
-    string? Date,
-    string? Stage,
-    string? Outcome,
-    string? Description
-);
+    private string? _title;
+    public string Title
+    {
+        get => !string.IsNullOrWhiteSpace(_title) ? _title
+             : !string.IsNullOrWhiteSpace(OpportunityName) ? OpportunityName
+             : !string.IsNullOrWhiteSpace(ClientName) ? ClientName
+             : string.Empty;
+        set => _title = value;
+    }
+    public string? OpportunityName { get; set; }
+    public string? ClientName { get; set; }
+
+    private string? _date;
+    public string? Date
+    {
+        get => !string.IsNullOrWhiteSpace(_date) ? _date
+             : !string.IsNullOrWhiteSpace(OpportunityDate) ? OpportunityDate
+             : null;
+        set => _date = value;
+    }
+    public string? OpportunityDate { get; set; }
+
+    private string? _stage;
+    public string? Stage
+    {
+        get => !string.IsNullOrWhiteSpace(_stage) ? _stage
+             : !string.IsNullOrWhiteSpace(OpportunityStage) ? OpportunityStage
+             : null;
+        set => _stage = value;
+    }
+    public string? OpportunityStage { get; set; }
+
+    public string? Outcome { get; set; }
+
+    private string? _description;
+    public string? Description
+    {
+        get => !string.IsNullOrWhiteSpace(_description) ? _description
+             : !string.IsNullOrWhiteSpace(Notes) ? Notes
+             : null;
+        set => _description = value;
+    }
+    public string? Notes { get; set; }
+
+    public CreateOpportunityRequest() { }
+
+    public CreateOpportunityRequest(
+        string associateId,
+        string title,
+        string? date = null,
+        string? stage = null,
+        string? outcome = null,
+        string? description = null)
+    {
+        AssociateId = associateId;
+        Title = title;
+        Date = date;
+        Stage = stage;
+        Outcome = outcome;
+        Description = description;
+    }
+}
+
+public class UpdateOpportunityRequest
+{
+    private string? _title;
+    public string Title
+    {
+        get => !string.IsNullOrWhiteSpace(_title) ? _title
+             : !string.IsNullOrWhiteSpace(OpportunityName) ? OpportunityName
+             : !string.IsNullOrWhiteSpace(ClientName) ? ClientName
+             : string.Empty;
+        set => _title = value;
+    }
+    public string? OpportunityName { get; set; }
+    public string? ClientName { get; set; }
+
+    private string? _date;
+    public string? Date
+    {
+        get => !string.IsNullOrWhiteSpace(_date) ? _date
+             : !string.IsNullOrWhiteSpace(OpportunityDate) ? OpportunityDate
+             : null;
+        set => _date = value;
+    }
+    public string? OpportunityDate { get; set; }
+
+    private string? _stage;
+    public string? Stage
+    {
+        get => !string.IsNullOrWhiteSpace(_stage) ? _stage
+             : !string.IsNullOrWhiteSpace(OpportunityStage) ? OpportunityStage
+             : null;
+        set => _stage = value;
+    }
+    public string? OpportunityStage { get; set; }
+
+    public string? Outcome { get; set; }
+
+    private string? _description;
+    public string? Description
+    {
+        get => !string.IsNullOrWhiteSpace(_description) ? _description
+             : !string.IsNullOrWhiteSpace(Notes) ? Notes
+             : null;
+        set => _description = value;
+    }
+    public string? Notes { get; set; }
+
+    public UpdateOpportunityRequest() { }
+
+    public UpdateOpportunityRequest(
+        string title,
+        string? date = null,
+        string? stage = null,
+        string? outcome = null,
+        string? description = null)
+    {
+        Title = title;
+        Date = date;
+        Stage = stage;
+        Outcome = outcome;
+        Description = description;
+    }
+}
 
 // ─────────────────────────────────────────────────────────────────────
 // TRAINING DTOs
@@ -160,24 +285,131 @@ public record TrainingDto(
     DateTime UpdatedAt
 );
 
-public record CreateTrainingRequest(
-    string AssociateId,
-    string Title,
-    string? Date,
-    string? CompletionDate,
-    string? Status,
-    string? AssignedBy,
-    string? Description
-);
+public class CreateTrainingRequest
+{
+    private string? _associateId;
+    public string AssociateId
+    {
+        get => !string.IsNullOrWhiteSpace(_associateId) ? _associateId
+             : !string.IsNullOrWhiteSpace(EmployeeId) ? EmployeeId
+             : !string.IsNullOrWhiteSpace(EmployeeNumber) ? EmployeeNumber
+             : !string.IsNullOrWhiteSpace(EmpId) ? EmpId
+             : string.Empty;
+        set => _associateId = value;
+    }
+    public string? EmployeeId { get; set; }
+    public string? EmployeeNumber { get; set; }
+    public string? EmpId { get; set; }
 
-public record UpdateTrainingRequest(
-    string Title,
-    string? Date,
-    string? CompletionDate,
-    string? Status,
-    string? AssignedBy,
-    string? Description
-);
+    private string? _title;
+    public string Title
+    {
+        get => !string.IsNullOrWhiteSpace(_title) ? _title
+             : !string.IsNullOrWhiteSpace(TrainingTopic) ? TrainingTopic
+             : string.Empty;
+        set => _title = value;
+    }
+    public string? TrainingTopic { get; set; }
+
+    private string? _date;
+    public string? Date
+    {
+        get => !string.IsNullOrWhiteSpace(_date) ? _date
+             : !string.IsNullOrWhiteSpace(StartDate) ? StartDate
+             : null;
+        set => _date = value;
+    }
+    public string? StartDate { get; set; }
+
+    public string? CompletionDate { get; set; }
+    public string? Status { get; set; }
+    public string? AssignedBy { get; set; }
+
+    private string? _description;
+    public string? Description
+    {
+        get => !string.IsNullOrWhiteSpace(_description) ? _description
+             : !string.IsNullOrWhiteSpace(Notes) ? Notes
+             : null;
+        set => _description = value;
+    }
+    public string? Notes { get; set; }
+
+    public CreateTrainingRequest() { }
+
+    public CreateTrainingRequest(
+        string associateId,
+        string title,
+        string? date = null,
+        string? completionDate = null,
+        string? status = null,
+        string? assignedBy = null,
+        string? description = null)
+    {
+        AssociateId = associateId;
+        Title = title;
+        Date = date;
+        CompletionDate = completionDate;
+        Status = status;
+        AssignedBy = assignedBy;
+        Description = description;
+    }
+}
+
+public class UpdateTrainingRequest
+{
+    private string? _title;
+    public string Title
+    {
+        get => !string.IsNullOrWhiteSpace(_title) ? _title
+             : !string.IsNullOrWhiteSpace(TrainingTopic) ? TrainingTopic
+             : string.Empty;
+        set => _title = value;
+    }
+    public string? TrainingTopic { get; set; }
+
+    private string? _date;
+    public string? Date
+    {
+        get => !string.IsNullOrWhiteSpace(_date) ? _date
+             : !string.IsNullOrWhiteSpace(StartDate) ? StartDate
+             : null;
+        set => _date = value;
+    }
+    public string? StartDate { get; set; }
+
+    public string? CompletionDate { get; set; }
+    public string? Status { get; set; }
+    public string? AssignedBy { get; set; }
+
+    private string? _description;
+    public string? Description
+    {
+        get => !string.IsNullOrWhiteSpace(_description) ? _description
+             : !string.IsNullOrWhiteSpace(Notes) ? Notes
+             : null;
+        set => _description = value;
+    }
+    public string? Notes { get; set; }
+
+    public UpdateTrainingRequest() { }
+
+    public UpdateTrainingRequest(
+        string title,
+        string? date = null,
+        string? completionDate = null,
+        string? status = null,
+        string? assignedBy = null,
+        string? description = null)
+    {
+        Title = title;
+        Date = date;
+        CompletionDate = completionDate;
+        Status = status;
+        AssignedBy = assignedBy;
+        Description = description;
+    }
+}
 
 // ─────────────────────────────────────────────────────────────────────
 // PRACTICE DTOs

@@ -23,6 +23,8 @@ public class Employee
     public ICollection<EmployeeCompetency>  Competencies  { get; set; } = [];
     public ICollection<EmployeeSkill>       Skills        { get; set; } = [];
     public ICollection<EmployeeProject>     Projects      { get; set; } = [];
+    public ICollection<Opportunity>         Opportunities { get; set; } = [];
+    public ICollection<Training>            Trainings     { get; set; } = [];
 
     // Computed helper
     public string FullName => $"{FirstName} {LastName}".Trim();
@@ -227,4 +229,40 @@ public class RequirementMatch
     public string?  MatchedSkills     { get; set; }
     public string?  MissingSkills     { get; set; }
     public DateTime GeneratedAt       { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Maps to dbo.Opportunity</summary>
+public class Opportunity
+{
+    public Guid      OpportunityId   { get; set; } = Guid.NewGuid();
+    public int       EmployeeId      { get; set; }
+    public string    EmployeeNumber  { get; set; } = string.Empty;
+    public string    OpportunityName { get; set; } = string.Empty;
+    public DateOnly? OpportunityDate { get; set; }
+    public string?   Stage           { get; set; }
+    public string?   Outcome         { get; set; }
+    public string?   Notes           { get; set; }
+    public string?   Status          { get; set; }
+    public DateTime  CreatedAt       { get; set; } = DateTime.UtcNow;
+    public DateTime  UpdatedAt       { get; set; } = DateTime.UtcNow;
+
+    public Employee? Employee { get; set; }
+}
+
+/// <summary>Maps to dbo.Training</summary>
+public class Training
+{
+    public Guid      TrainingId      { get; set; } = Guid.NewGuid();
+    public int       EmployeeId      { get; set; }
+    public string    EmployeeNumber  { get; set; } = string.Empty;
+    public string    TrainingTopic   { get; set; } = string.Empty;
+    public DateOnly? StartDate       { get; set; }
+    public DateOnly? CompletionDate  { get; set; }
+    public string    Status          { get; set; } = "Not started";
+    public string?   AssignedBy      { get; set; }
+    public string?   Notes           { get; set; }
+    public DateTime  CreatedAt       { get; set; } = DateTime.UtcNow;
+    public DateTime  UpdatedAt       { get; set; } = DateTime.UtcNow;
+
+    public Employee? Employee { get; set; }
 }

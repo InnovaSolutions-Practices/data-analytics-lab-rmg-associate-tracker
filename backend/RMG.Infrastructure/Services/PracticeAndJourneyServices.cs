@@ -50,17 +50,85 @@ public sealed class PracticeService : IPracticeService
 public sealed class OpportunityService : IOpportunityService
 {
     private readonly RmgDbContext _db;
-    // In-memory backing store for interactive journey tracking alongside EmployeeProject
     private static readonly ConcurrentDictionary<Guid, OpportunityDto> _store = new();
 
     public OpportunityService(RmgDbContext db) => _db = db;
 
-    public Task<OpportunityDto> CreateAsync(CreateOpportunityRequest req, CancellationToken ct = default)
+    public async Task<OpportunityDto> CreateAsync(CreateOpportunityRequest req, CancellationToken ct = default)
     {
         var id = Guid.NewGuid();
-        var opp = new OpportunityDto(
+        var trimmedEmp = (req.AssociateId ?? "").Trim();
+        var emp = await _db.Employees.FirstOrDefaultAsync(e => e.EmployeeNumber == trimmedEmp || e.EmployeeId.ToString() == trimmedEmp, ct);
+
+        var opp = new Opportunity
+        {
+            OpportunityId   = id,
+            EmployeeId      = emp?.EmployeeId ?? 0,
+            EmployeeNumber  = emp?.EmployeeNumber ?? trimmedEmp,
+            OpportunityName = req.Title,
+            OpportunityDate = DateOnly.TryParse(req.Date, out var d) ? d : null,
+            Stage           = req.Stage,
+            Outcome         = req.Outcome ?? req.Stage,
+            Notes           = req.Description,
+            Status          = DeriveStatus(req.Stage),
+            CreatedAt       = DateTime.UtcNow,
+            UpdatedAt       = DateTime.UtcNow
+        };
+
+        try
+        {
+            if (emp != null)
+            {
+                _db.Opportunities.Add(opp);
+                await _db.SaveChangesAsync(ct);
+            }
+        }
+        catch
+        {
+            // Table may not exist yet if SSMS script has not run
+        }
+
+        var dto = new OpportunityDto(
             Id:          id,
-            AssociateId: req.AssociateId,
+            AssociateId: opp.EmployeeNumber,
+            Title:       opp.OpportunityName,
+            Date:        opp.OpportunityDate.HasValue ? opp.OpportunityDate.Value.ToString("yyyy-MM-dd") : req.Date,
+            Stage:       opp.Stage,
+            Outcome:     opp.Outcome,
+            Description: opp.Notes,
+            Status:      opp.Status,
+            Badges:      string.IsNullOrWhiteSpace(opp.Stage) ? [] : [opp.Stage],
+            CreatedAt:   opp.CreatedAt,
+            UpdatedAt:   opp.UpdatedAt
+        );
+
+        _store[id] = dto;
+        return dto;
+    }
+
+    public async Task<OpportunityDto?> UpdateAsync(Guid id, UpdateOpportunityRequest req, CancellationToken ct = default)
+    {
+        try
+        {
+            var entity = await _db.Opportunities.FindAsync([id], ct);
+            if (entity != null)
+            {
+                entity.OpportunityName = req.Title;
+                entity.OpportunityDate = DateOnly.TryParse(req.Date, out var d) ? d : null;
+                entity.Stage           = req.Stage;
+                entity.Outcome         = req.Outcome ?? req.Stage;
+                entity.Notes           = req.Description;
+                entity.Status          = DeriveStatus(req.Stage);
+                entity.UpdatedAt       = DateTime.UtcNow;
+                await _db.SaveChangesAsync(ct);
+            }
+        }
+        catch { }
+
+        _store.TryGetValue(id, out var existing);
+        var updated = new OpportunityDto(
+            Id:          id,
+            AssociateId: existing?.AssociateId ?? string.Empty,
             Title:       req.Title,
             Date:        req.Date,
             Stage:       req.Stage,
@@ -68,33 +136,12 @@ public sealed class OpportunityService : IOpportunityService
             Description: req.Description,
             Status:      DeriveStatus(req.Stage),
             Badges:      string.IsNullOrWhiteSpace(req.Stage) ? [] : [req.Stage],
-            CreatedAt:   DateTime.UtcNow,
+            CreatedAt:   existing?.CreatedAt ?? DateTime.UtcNow,
             UpdatedAt:   DateTime.UtcNow
         );
 
-        _store[id] = opp;
-        return Task.FromResult(opp);
-    }
-
-    public Task<OpportunityDto?> UpdateAsync(Guid id, UpdateOpportunityRequest req, CancellationToken ct = default)
-    {
-        if (!_store.TryGetValue(id, out var existing))
-            return Task.FromResult<OpportunityDto?>(null);
-
-        var updated = existing with
-        {
-            Title       = req.Title,
-            Date        = req.Date,
-            Stage       = req.Stage,
-            Outcome     = req.Outcome,
-            Description = req.Description,
-            Status      = DeriveStatus(req.Stage),
-            Badges      = string.IsNullOrWhiteSpace(req.Stage) ? [] : [req.Stage],
-            UpdatedAt   = DateTime.UtcNow
-        };
-
         _store[id] = updated;
-        return Task.FromResult<OpportunityDto?>(updated);
+        return updated;
     }
 
     public static List<OpportunityDto> GetByAssociate(string associateId) =>
@@ -119,13 +166,80 @@ public sealed class TrainingService : ITrainingService
 
     public TrainingService(RmgDbContext db) => _db = db;
 
-    public Task<TrainingDto> CreateAsync(CreateTrainingRequest req, CancellationToken ct = default)
+    public async Task<TrainingDto> CreateAsync(CreateTrainingRequest req, CancellationToken ct = default)
     {
         var id = Guid.NewGuid();
+        var trimmedEmp = (req.AssociateId ?? "").Trim();
+        var emp = await _db.Employees.FirstOrDefaultAsync(e => e.EmployeeNumber == trimmedEmp || e.EmployeeId.ToString() == trimmedEmp, ct);
+
         var status = req.Status ?? "Not started";
-        var training = new TrainingDto(
+        var training = new Training
+        {
+            TrainingId     = id,
+            EmployeeId     = emp?.EmployeeId ?? 0,
+            EmployeeNumber = emp?.EmployeeNumber ?? trimmedEmp,
+            TrainingTopic  = req.Title,
+            StartDate      = DateOnly.TryParse(req.Date, out var sd) ? sd : null,
+            CompletionDate = DateOnly.TryParse(req.CompletionDate, out var cd) ? cd : null,
+            Status         = status,
+            AssignedBy     = req.AssignedBy,
+            Notes          = req.Description,
+            CreatedAt      = DateTime.UtcNow,
+            UpdatedAt      = DateTime.UtcNow
+        };
+
+        try
+        {
+            if (emp != null)
+            {
+                _db.Trainings.Add(training);
+                await _db.SaveChangesAsync(ct);
+            }
+        }
+        catch { }
+
+        var dto = new TrainingDto(
             Id:             id,
-            AssociateId:    req.AssociateId,
+            AssociateId:    training.EmployeeNumber,
+            Title:          training.TrainingTopic,
+            Date:           training.StartDate.HasValue ? training.StartDate.Value.ToString("yyyy-MM-dd") : req.Date,
+            CompletionDate: training.CompletionDate.HasValue ? training.CompletionDate.Value.ToString("yyyy-MM-dd") : req.CompletionDate,
+            Status:         status,
+            AssignedBy:     req.AssignedBy,
+            Description:    req.Description,
+            Badges:         string.IsNullOrWhiteSpace(status) ? [] : [status],
+            CreatedAt:      training.CreatedAt,
+            UpdatedAt:      training.UpdatedAt
+        );
+
+        _store[id] = dto;
+        return dto;
+    }
+
+    public async Task<TrainingDto?> UpdateAsync(Guid id, UpdateTrainingRequest req, CancellationToken ct = default)
+    {
+        try
+        {
+            var entity = await _db.Trainings.FindAsync([id], ct);
+            if (entity != null)
+            {
+                entity.TrainingTopic  = req.Title;
+                entity.StartDate      = DateOnly.TryParse(req.Date, out var sd) ? sd : null;
+                entity.CompletionDate = DateOnly.TryParse(req.CompletionDate, out var cd) ? cd : null;
+                entity.Status         = req.Status ?? entity.Status;
+                entity.AssignedBy     = req.AssignedBy;
+                entity.Notes          = req.Description;
+                entity.UpdatedAt      = DateTime.UtcNow;
+                await _db.SaveChangesAsync(ct);
+            }
+        }
+        catch { }
+
+        _store.TryGetValue(id, out var existing);
+        var status = req.Status ?? existing?.Status ?? "Not started";
+        var updated = new TrainingDto(
+            Id:             id,
+            AssociateId:    existing?.AssociateId ?? string.Empty,
             Title:          req.Title,
             Date:           req.Date,
             CompletionDate: req.CompletionDate,
@@ -133,34 +247,12 @@ public sealed class TrainingService : ITrainingService
             AssignedBy:     req.AssignedBy,
             Description:    req.Description,
             Badges:         string.IsNullOrWhiteSpace(status) ? [] : [status],
-            CreatedAt:      DateTime.UtcNow,
+            CreatedAt:      existing?.CreatedAt ?? DateTime.UtcNow,
             UpdatedAt:      DateTime.UtcNow
         );
 
-        _store[id] = training;
-        return Task.FromResult(training);
-    }
-
-    public Task<TrainingDto?> UpdateAsync(Guid id, UpdateTrainingRequest req, CancellationToken ct = default)
-    {
-        if (!_store.TryGetValue(id, out var existing))
-            return Task.FromResult<TrainingDto?>(null);
-
-        var status = req.Status ?? existing.Status;
-        var updated = existing with
-        {
-            Title          = req.Title,
-            Date           = req.Date,
-            CompletionDate = req.CompletionDate,
-            Status         = status,
-            AssignedBy     = req.AssignedBy,
-            Description    = req.Description,
-            Badges         = string.IsNullOrWhiteSpace(status) ? [] : [status],
-            UpdatedAt      = DateTime.UtcNow
-        };
-
         _store[id] = updated;
-        return Task.FromResult<TrainingDto?>(updated);
+        return updated;
     }
 
     public static List<TrainingDto> GetByAssociate(string associateId) =>

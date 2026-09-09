@@ -314,6 +314,9 @@ export async function createAssociate(
   if (
     formValues.opportunity?.trim()
   ) {
+    body.opportunity = formValues.opportunity.trim();
+    body.stage = formValues.stage || null;
+
     body.initialOpportunity =
       mapOpportunityToDb(
         associatePayload.employee_id,
@@ -344,6 +347,13 @@ export async function createAssociate(
   if (
     formValues.trainingName?.trim()
   ) {
+    body.training_name = formValues.trainingName.trim();
+    body.training_status = formValues.trainingStatus || "not_started";
+    body.training_assigned_by = formValues.assignedBy || null;
+    body.training_start_date = formValues.trainingStartDate || getTodayISO();
+    body.training_completion_date = formValues.trainingCompletionDate || null;
+    body.training_description = formValues.trainingDescription || null;
+
     body.initialTraining =
       mapTrainingToDb(
         associatePayload.employee_id,
@@ -436,6 +446,7 @@ export async function updateAssociate(
     });
 
   delete payload.employee_id;
+  delete payload.emp_id;
 
   await apiClient.put(
     `/api/associates/${encodeURIComponent(empId)}`,

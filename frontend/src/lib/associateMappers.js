@@ -219,8 +219,19 @@ export function mapAssociateFromDb(
   const name = row?.full_name ?? row?.name ?? "";
   const phone = row?.contact_number ?? row?.phone ?? "";
   const skills = row?.skills_tech_stack ?? row?.skills ?? "";
-  const opportunity = row?.current_opportunity ?? row?.opportunity ?? "-";
-  const stage = row?.opportunity_stage ?? row?.stage ?? "-";
+  const oppsList = (row?.opportunities ?? opportunities).map(mapOpportunityFromDb);
+  const latestOpp = oppsList[0];
+
+  const rawOpp = row?.current_opportunity ?? row?.opportunity;
+  const opportunity = (rawOpp && rawOpp !== "-" && rawOpp !== "—") ? rawOpp : (latestOpp?.title || "-");
+
+  const rawStage = row?.opportunity_stage ?? row?.stage;
+  const stage = (rawStage && rawStage !== "-" && rawStage !== "—") ? rawStage : (latestOpp?.stage || "-");
+
+  const trainingsList = (row?.trainings ?? trainings).map(mapTrainingFromDb);
+  const latestTraining = trainingsList[0];
+  const training = row?.training || latestTraining?.title || "";
+
   const practiceName = row?.practices?.name ?? row?.practice_name ?? "";
   const subPracticeName = row?.sub_practices?.name ?? row?.sub_practice_name ?? "";
 
@@ -264,14 +275,14 @@ export function mapAssociateFromDb(
     stage: stage || "-",
 
     // Training
-    training: row?.training ?? "",
+    training: training,
 
     // Comments
     comments: stripMetaFromComments(commentsRaw),
 
     // Journeys
-    opportunities: (row?.opportunities ?? opportunities).map(mapOpportunityFromDb),
-    trainings: (row?.trainings ?? trainings).map(mapTrainingFromDb),
+    opportunities: oppsList,
+    trainings: trainingsList,
   };
 }
 
@@ -340,12 +351,20 @@ export function mapAssociateToDb(form) {
 
   const payload = {
     /* Identity */
+    emp_id:
+      form.empId,
 
     employee_id:
       form.empId,
 
+    name:
+      form.name,
+
     full_name:
       form.name,
+
+    phone:
+      form.phone || null,
 
     contact_number:
       form.phone || null,
@@ -389,15 +408,30 @@ export function mapAssociateToDb(form) {
     /* Profile */
 
     experience_years:
-      null,
+      form.experienceYears ? Number(form.experienceYears) : null,
+
+    location:
+      form.location || null,
+
+    released_customer:
+      form.releasedCustomer || null,
+
+    skills:
+      skills || null,
 
     skills_tech_stack:
       skills || null,
 
     /* Deployment */
 
+    opportunity:
+      form.opportunity || null,
+
     current_opportunity:
       form.opportunity || null,
+
+    stage:
+      form.stage || null,
 
     opportunity_stage:
       form.stage || null,
@@ -480,8 +514,23 @@ export function mapOpportunityToDb(
     associate_id:
       associateId,
 
+    associateId:
+      associateId,
+
+    employee_id:
+      associateId,
+
+    employeeId:
+      associateId,
+
+    title:
+      form.title,
+
     opportunity_name:
       form.title,
+
+    date:
+      form.date || null,
 
     opportunity_date:
       form.date || null,
@@ -490,6 +539,9 @@ export function mapOpportunityToDb(
       outcome,
 
     outcome,
+
+    description:
+      form.description || null,
 
     notes:
       form.description || null,
@@ -550,8 +602,23 @@ export function mapTrainingToDb(
     associate_id:
       associateId,
 
+    associateId:
+      associateId,
+
+    employee_id:
+      associateId,
+
+    employeeId:
+      associateId,
+
+    title:
+      form.title,
+
     training_topic:
       form.title,
+
+    date:
+      form.startDate || null,
 
     start_date:
       form.startDate || null,
@@ -568,8 +635,14 @@ export function mapTrainingToDb(
     assigned_by:
       form.assignedBy || null,
 
+    assignedBy:
+      form.assignedBy || null,
+
+    description:
+      form.description || form.notes || null,
+
     notes:
-      form.description || null,
+      form.description || form.notes || null,
   };
 }
 /**
@@ -658,10 +731,13 @@ export function mapExcelAssociateToDb(
   console.log("Sub Practice ID:", normalizedSubPracticeId);
 
   return {
+    emp_id: form.empId,
     employee_id: form.empId,
 
+    name: form.name,
     full_name: form.name,
 
+    phone: form.phone || null,
     contact_number: form.phone || null,
 
     email: form.email || null,
@@ -692,15 +768,20 @@ export function mapExcelAssociateToDb(
       resolveAllocationDate(form),
 
     // Profile
-    experience_years: null,
+    experience_years: form.experienceYears ? Number(form.experienceYears) : null,
+    location: form.location || null,
+    released_customer: form.releasedCustomer || null,
 
+    skills: skills || null,
     skills_tech_stack:
       skills || null,
 
     // Deployment
+    opportunity: form.opportunity || null,
     current_opportunity:
       form.opportunity || null,
 
+    stage: form.stage || null,
     opportunity_stage:
       form.stage || null,
 
