@@ -293,44 +293,51 @@ function AssociateDetails() {
 
   const handleEditToggle = async () => {
     if (!isEditMode) {
-      const initialData = {
-        ...associate,
+      const currentPracticeId = associate?.practiceId ? String(associate.practiceId) : "";
+      const currentSubPracticeId = associate?.subPracticeId ? String(associate.subPracticeId) : "";
+      const currentSubPracticeName = associate?.subPracticeName || "";
 
-        skills: Array.isArray(
-          associate?.skills
-        )
-          ? [...associate.skills]
-          : [],
-
-        practiceId:
-          associate?.practiceId
-            ? String(
-                associate.practiceId
-              )
-            : "",
-
-        subPracticeId:
-          associate?.subPracticeId
-            ? String(
-                associate.subPracticeId
-              )
-            : "",
-      };
-
-      setFormData(initialData);
-
-      /*
-       * IMPORTANT:
-       * Load sub-practices for the
-       * associate's existing practice.
-       */
-      if (associate?.practiceId) {
-        await loadSubPractices(
-          associate.practiceId
-        );
+      let loadedSubs = [];
+      if (currentPracticeId) {
+        setLoadingSubPractices(true);
+        try {
+          loadedSubs = (await getSubPractices(currentPracticeId)) ?? [];
+          setSubPractices(loadedSubs);
+        } catch (err) {
+          console.error("FAILED TO LOAD SUB PRACTICES:", err);
+          setSubPractices([]);
+        } finally {
+          setLoadingSubPractices(false);
+        }
       } else {
         setSubPractices([]);
       }
+
+      // Reconcile sub-practice ID by matching ID or Name against loaded options
+      let matchedSubId = currentSubPracticeId;
+      if (loadedSubs.length > 0) {
+        const found = loadedSubs.find(
+          (s) => String(s.id) === String(currentSubPracticeId)
+        ) || loadedSubs.find(
+          (s) => String(s.name).trim().toLowerCase() === String(currentSubPracticeName).trim().toLowerCase()
+        );
+        if (found) {
+          matchedSubId = String(found.id);
+        }
+      }
+
+      const initialData = {
+        ...associate,
+
+        skills: Array.isArray(associate?.skills) ? [...associate.skills] : [],
+
+        practiceId: currentPracticeId,
+        subPracticeId: matchedSubId,
+        practiceName: associate?.practiceName || "",
+        subPracticeName: currentSubPracticeName,
+      };
+
+      setFormData(initialData);
     }
 
     setIsEditMode(true);
@@ -362,6 +369,11 @@ function AssociateDetails() {
         [name]: value,
       };
 
+      if (name === "subPracticeId") {
+        const selectedSub = subPractices.find((s) => String(s.id) === String(value));
+        next.subPracticeName = selectedSub?.name || "";
+      }
+
       /*
        * Status -> Proposed
        * Automatically set allocation date.
@@ -391,6 +403,8 @@ function AssociateDetails() {
     const practiceId =
       e.target.value;
 
+    const selectedPractice = practices.find((p) => String(p.id) === String(practiceId));
+
     setSaveError(null);
 
     /*
@@ -404,7 +418,7 @@ function AssociateDetails() {
 
       subPracticeId: "",
 
-      practiceName: "",
+      practiceName: selectedPractice?.name || "",
 
       subPracticeName: "",
     }));
@@ -544,6 +558,11 @@ function AssociateDetails() {
             )
         );
 
+      const resolvedSubName =
+        selectedSub?.name ??
+        formData.subPracticeName ??
+        "";
+
       /* -----------------------------------------------------
          PAYLOAD
       ----------------------------------------------------- */
@@ -572,10 +591,8 @@ function AssociateDetails() {
           formData.practiceName ??
           "",
 
-        subPracticeName:
-          selectedSub?.name ??
-          formData.subPracticeName ??
-          "",
+        subPracticeName: resolvedSubName,
+        subPractice: resolvedSubName,
 
         lwdDate:
           isRifStatus(

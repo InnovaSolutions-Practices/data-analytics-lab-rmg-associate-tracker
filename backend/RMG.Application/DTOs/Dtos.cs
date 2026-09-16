@@ -37,36 +37,6 @@ public record AssociateDto(
     List<TrainingDto> Trainings
 );
 
-/// <summary>Request to create a new associate.</summary>
-public record CreateAssociateRequest(
-    string EmpId,
-    string Name,
-    string? Phone,
-    string? Email,
-    string Status,
-    string? Grade,
-    string? BenchStartDate,
-    string? LwdDate,
-    string? AllocationDate,
-    decimal? ExperienceYears,
-    string? Skills,
-    string? PrimarySkill,
-    string? SecondarySkill,
-    string? Location,
-    string? ReleasedCustomer,
-    string? Opportunity,
-    string? Stage,
-    string? Comments,
-    int? PracticeId,
-    int? SubPracticeId,
-    // Optional seeded training entry
-    string? TrainingName,
-    string? TrainingStatus,
-    string? TrainingAssignedBy,
-    string? TrainingStartDate,
-    string? TrainingCompletionDate,
-    string? TrainingDescription
-);
 
 /// <summary>Request to update an existing associate.</summary>
 public record UpdateAssociateRequest(
@@ -86,7 +56,8 @@ public record UpdateAssociateRequest(
     string? Stage,
     string? Comments,
     int? PracticeId,
-    int? SubPracticeId
+    int? SubPracticeId,
+    string? SubPracticeName = null
 );
 
 /// <summary>Minimal row for table listing — avoids loading journeys on list view.</summary>
@@ -419,28 +390,6 @@ public record PracticeDto(int Id, string Name, bool IsActive);
 
 public record SubPracticeDto(int Id, int PracticeId, string Name, bool IsActive);
 
-// ─────────────────────────────────────────────────────────────────────
-// BULK IMPORT
-// ─────────────────────────────────────────────────────────────────────
-
-public record BulkImportResultDto(
-    int Created,
-    int Updated,
-    int Skipped,
-    List<BulkImportErrorDto> Errors
-);
-
-public record BulkImportErrorDto(
-    string EmpId,
-    string Name,
-    string Message
-);
-
-// ─────────────────────────────────────────────────────────────────────
-// EXISTS CHECK
-// ─────────────────────────────────────────────────────────────────────
-
-public record ExistsDto(bool Exists);
 
 // ─────────────────────────────────────────────────────────────────────
 // DASHBOARD STATS

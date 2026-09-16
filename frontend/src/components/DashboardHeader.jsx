@@ -1,21 +1,12 @@
 import { Button } from "@/components/ui/button";
-import {
-  FileSpreadsheet,
-  Download,
-  Plus,
-  RotateCcw,
-} from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Download, RotateCcw } from "lucide-react";
 
 function DashboardHeader({
   total,
   totalRecords,
   onClearFilters,
-  onImportClick,
   onDownloadClick,
 }) {
-  const navigate = useNavigate();
-
   return (
     <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-700 via-blue-700 to-indigo-800 px-6 py-7 shadow-xl sm:px-8">
       {/* Decorative background */}
@@ -72,33 +63,10 @@ function DashboardHeader({
             <Download className="mr-2 h-4 w-4 transition group-hover:scale-110" />
             Download Excel
           </Button>
-
-          {/* Import Excel */}
-          <Button
-            type="button"
-            variant="secondary"
-            className="group shrink-0 rounded-xl border border-emerald-300/30 bg-gradient-to-r from-emerald-400/20 to-teal-400/20 text-white shadow-sm backdrop-blur-sm transition hover:from-emerald-400/30 hover:to-teal-400/30 hover:shadow-md"
-            onClick={onImportClick}
-          >
-            <FileSpreadsheet className="mr-2 h-4 w-4 transition group-hover:scale-110" />
-            Import Excel
-          </Button>
-
-          {/* Add Associate */}
-          <Button
-            type="button"
-            onClick={() =>
-              navigate("/add-associate")
-            }
-            className="shrink-0 rounded-xl bg-white font-semibold text-indigo-700 shadow-lg transition hover:bg-blue-50"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add Associate
-          </Button>
         </div>
       </div>
     </div>
   );
 }
 
-export default DashboardHeader;
+export default DashboardHeader;

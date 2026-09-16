@@ -21,6 +21,7 @@ public sealed class RmgDbContext : DbContext
     // ── Reference / lookup tables ────────────────────────────────────
     public DbSet<Skill>       Skills       => Set<Skill>();
     public DbSet<Competency>  Competencies => Set<Competency>();
+    public DbSet<SubPractice> SubPractices => Set<SubPractice>();
     public DbSet<Client>      Clients      => Set<Client>();
     public DbSet<Project>     Projects     => Set<Project>();
 
@@ -148,6 +149,19 @@ public sealed class RmgDbContext : DbContext
             e.ToTable("Competency");
             e.HasKey(x => x.CompetencyId);
             e.Property(x => x.Name).IsRequired().HasMaxLength(200);
+        });
+
+        // ── SubPractice ──────────────────────────────────────────────
+        mb.Entity<SubPractice>(e =>
+        {
+            e.ToTable("SubPractice");
+            e.HasKey(x => x.SubPracticeId);
+            e.Property(x => x.Name).IsRequired().HasMaxLength(200);
+            e.Property(x => x.IsActive).HasDefaultValue(true);
+
+            e.HasOne(x => x.Competency)
+             .WithMany()
+             .HasForeignKey(x => x.CompetencyId);
         });
 
         // ── Client ───────────────────────────────────────────────────

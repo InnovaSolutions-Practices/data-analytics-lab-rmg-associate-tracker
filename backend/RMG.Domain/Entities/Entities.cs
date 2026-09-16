@@ -140,6 +140,17 @@ public class Competency
     public bool   IsActive     { get; set; } = true;
 }
 
+/// <summary>Maps to dbo.SubPractice</summary>
+public class SubPractice
+{
+    public int         SubPracticeId { get; set; }
+    public int         CompetencyId  { get; set; }
+    public string      Name          { get; set; } = string.Empty;
+    public bool        IsActive      { get; set; } = true;
+
+    public Competency? Competency    { get; set; }
+}
+
 /// <summary>Maps to dbo.Client</summary>
 public class Client
 {

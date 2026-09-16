@@ -17,15 +17,6 @@ const STATUS_TO_OUTCOME = {
   rejected: "Rejected",
 };
 
-/**
- * Map Add Associate "Opportunity Stage"
- * labels to journey status keys.
- */
-export const STAGE_TO_OPPORTUNITY_STATUS = {
-  "Customer Evaluation": "customer_evaluation",
-  Selected: "selected",
-  Rejected: "rejected",
-};
 
 /**
  * Allowed opportunity statuses.
@@ -232,8 +223,19 @@ export function mapAssociateFromDb(
   const latestTraining = trainingsList[0];
   const training = row?.training || latestTraining?.title || "";
 
-  const practiceName = row?.practices?.name ?? row?.practice_name ?? "";
-  const subPracticeName = row?.sub_practices?.name ?? row?.sub_practice_name ?? "";
+  const practiceName =
+    row?.practices?.name ??
+    row?.practice_name ??
+    row?.practice ??
+    "";
+  const subPracticeName =
+    row?.sub_practices?.name ??
+    row?.sub_practice_name ??
+    row?.sub_practice ??
+    row?.subPracticeName ??
+    row?.subPractice ??
+    row?.sub_competency ??
+    "";
 
   return {
     // Identity
@@ -383,6 +385,18 @@ export function mapAssociateToDb(form) {
       Number.isFinite(subPracticeId)
         ? subPracticeId
         : null,
+
+    practice_name:
+      form.practiceName || form.practice || null,
+
+    practice:
+      form.practiceName || form.practice || null,
+
+    sub_practice_name:
+      form.subPracticeName || form.subPractice || null,
+
+    sub_practice:
+      form.subPracticeName || form.subPractice || null,
 
     /* Status */
 
@@ -645,156 +659,4 @@ export function mapTrainingToDb(
       form.description || form.notes || null,
   };
 }
-/**
- * Maps an associate imported from Excel to the DB payload.
- *
- * Unlike mapAssociateToDb(), this function resolves
- * practice/sub-practice names to their database IDs.
- */
-export function mapExcelAssociateToDb(
-  form,
-  practiceOptions = [],
-  subPracticeOptions = []
-) {
-  const skills = Array.isArray(form.skills)
-    ? form.skills.join(", ")
-    : form.skills;
-
-  const commentParts = [
-    form.comments,
-
-    form.location
-      ? `Location: ${form.location}`
-      : "",
-
-    form.releasedCustomer
-      ? `Released Customer: ${form.releasedCustomer}`
-      : "",
-  ].filter(Boolean);
-
-  const rif = isRifStatus(form.status);
-
-  // -----------------------------------------------------
-  // PRACTICE
-  // -----------------------------------------------------
-
-  let practiceId = form.practiceId;
-
-  if (!practiceId && form.practice) {
-    const practice = practiceOptions.find(
-      (item) =>
-        String(item.name ?? "").trim().toLowerCase() ===
-        String(form.practice).trim().toLowerCase()
-    );
-
-    practiceId = practice?.id ?? null;
-  }
-
-  // -----------------------------------------------------
-  // SUB PRACTICE
-  // -----------------------------------------------------
-
-  let subPracticeId = form.subPracticeId;
-
-  if (!subPracticeId && form.subPractice) {
-    const subPractice = subPracticeOptions.find(
-      (item) =>
-        String(item.name ?? "").trim().toLowerCase() ===
-        String(form.subPractice).trim().toLowerCase()
-    );
-
-    subPracticeId = subPractice?.id ?? null;
-  }
-
-  // -----------------------------------------------------
-  // NORMALIZE IDS
-  // -----------------------------------------------------
-
-  const normalizedPracticeId =
-    practiceId !== null &&
-    practiceId !== undefined &&
-    practiceId !== ""
-      ? Number(practiceId)
-      : null;
-
-  const normalizedSubPracticeId =
-    subPracticeId !== null &&
-    subPracticeId !== undefined &&
-    subPracticeId !== ""
-      ? Number(subPracticeId)
-      : null;
-
-  console.log("========== EXCEL MAPPER ==========");
-  console.log("Practice:", form.practice);
-  console.log("Practice ID:", normalizedPracticeId);
-  console.log("Sub Practice:", form.subPractice);
-  console.log("Sub Practice ID:", normalizedSubPracticeId);
-
-  return {
-    emp_id: form.empId,
-    employee_id: form.empId,
-
-    name: form.name,
-    full_name: form.name,
-
-    phone: form.phone || null,
-    contact_number: form.phone || null,
-
-    email: form.email || null,
-
-    // Practice
-    practice_id: Number.isFinite(normalizedPracticeId)
-      ? normalizedPracticeId
-      : null,
-
-    sub_practice_id: Number.isFinite(normalizedSubPracticeId)
-      ? normalizedSubPracticeId
-      : null,
-
-    // Status
-    status: form.status,
-
-    grade: form.grade || null,
-
-    // Dates
-    bench_start_date: form.benchStartDate || null,
-
-    lwd_date:
-      rif && form.lwdDate
-        ? form.lwdDate
-        : null,
-
-    allocation_date:
-      resolveAllocationDate(form),
-
-    // Profile
-    experience_years: form.experienceYears ? Number(form.experienceYears) : null,
-    location: form.location || null,
-    released_customer: form.releasedCustomer || null,
-
-    skills: skills || null,
-    skills_tech_stack:
-      skills || null,
-
-    // Deployment
-    opportunity: form.opportunity || null,
-    current_opportunity:
-      form.opportunity || null,
-
-    stage: form.stage || null,
-    opportunity_stage:
-      form.stage || null,
-
-    // Training
-    training:
-      form.trainingDetails ||
-      form.training ||
-      null,
-
-    // Comments
-    comments:
-      commentParts.length
-        ? commentParts.join("\n")
-        : null,
-  };
-}
+

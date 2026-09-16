@@ -6,7 +6,7 @@ function EditAssociate() {
       </h1>
 
       <p className="text-slate-500 mt-2">
-        Reusing Add Associate components.
+        Manage and update associate details.
       </p>
     </div>
   );

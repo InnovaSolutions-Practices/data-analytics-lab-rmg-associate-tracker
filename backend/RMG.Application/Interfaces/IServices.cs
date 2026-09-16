@@ -6,10 +6,7 @@ public interface IAssociateService
 {
     Task<List<AssociateListItemDto>> GetAllAsync(CancellationToken ct = default);
     Task<AssociateDto?> GetByEmpIdAsync(string empId, CancellationToken ct = default);
-    Task<bool> ExistsAsync(string empId, CancellationToken ct = default);
-    Task<string> CreateAsync(CreateAssociateRequest request, CancellationToken ct = default);
     Task UpdateAsync(string empId, UpdateAssociateRequest request, CancellationToken ct = default);
-    Task<BulkImportResultDto> BulkUpsertAsync(List<CreateAssociateRequest> rows, CancellationToken ct = default);
     Task<List<AssociateListItemDto>> GetForExportAsync(CancellationToken ct = default);
 }
 

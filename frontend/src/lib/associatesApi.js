@@ -3,12 +3,10 @@ import * as XLSX from "xlsx";
 import { apiClient } from "./apiClient";
 
 import {
-  getTodayISO,
   mapAssociateFromDb,
   mapAssociateToDb,
   mapOpportunityToDb,
   mapTrainingToDb,
-  STAGE_TO_OPPORTUNITY_STATUS,
 } from "./associateMappers";
 
 /**
@@ -18,10 +16,7 @@ import {
  *
  * GET    /api/associates                     → list all associates
  * GET    /api/associates/:empId              → single associate (with opportunities & trainings)
- * GET    /api/associates/:empId/exists       → { exists: boolean }
- * POST   /api/associates                     → create associate (+ optional seed data)
  * PUT    /api/associates/:empId              → update associate fields
- * POST   /api/associates/bulk               → upsert multiple associates
  * GET    /api/associates/export             → raw rows for Excel export
  *
  * POST   /api/opportunities                 → create opportunity
@@ -258,168 +253,6 @@ export async function fetchAssociateByEmpId(
     opportunities,
     trainings
   );
-}
-
-/**
- * ============================================================
- * EMPLOYEE ID EXISTS
- * ============================================================
- *
- * .NET endpoint:
- *   GET /api/associates/{empId}/exists
- *   → 200 { exists: true } | 200 { exists: false }
- *
- * ============================================================
- */
-
-export async function employeeIdExists(
-  empId
-) {
-  const result = await apiClient.get(
-    `/api/associates/${encodeURIComponent(empId)}/exists`
-  );
-
-  return Boolean(result?.exists);
-}
-
-/**
- * ============================================================
- * CREATE ASSOCIATE
- * ============================================================
- *
- * Sends the associate payload in a single request.
- * If an initial opportunity or training was entered in the form,
- * they are included in the body so the backend can insert them
- * transactionally.
- *
- * .NET endpoint:
- *   POST /api/associates
- *   Body: { ...associateFields, initialOpportunity?, initialTraining? }
- *   → 201 { employee_id: "..." } | 200
- *
- * ============================================================
- */
-
-export async function createAssociate(
-  formValues
-) {
-  const associatePayload =
-    mapAssociateToDb(formValues);
-
-  const body = { ...associatePayload };
-
-  /**
-   * Seed Opportunity
-   */
-  if (
-    formValues.opportunity?.trim()
-  ) {
-    body.opportunity = formValues.opportunity.trim();
-    body.stage = formValues.stage || null;
-
-    body.initialOpportunity =
-      mapOpportunityToDb(
-        associatePayload.employee_id,
-        {
-          title:
-            formValues.opportunity.trim(),
-
-          date:
-            formValues.availabilityDate ||
-            getTodayISO(),
-
-          status:
-            STAGE_TO_OPPORTUNITY_STATUS[
-              formValues.stage
-            ] ??
-            "customer_evaluation",
-
-          description:
-            formValues.comments ||
-            null,
-        }
-      );
-  }
-
-  /**
-   * Seed Training
-   */
-  if (
-    formValues.trainingName?.trim()
-  ) {
-    body.training_name = formValues.trainingName.trim();
-    body.training_status = formValues.trainingStatus || "not_started";
-    body.training_assigned_by = formValues.assignedBy || null;
-    body.training_start_date = formValues.trainingStartDate || getTodayISO();
-    body.training_completion_date = formValues.trainingCompletionDate || null;
-    body.training_description = formValues.trainingDescription || null;
-
-    body.initialTraining =
-      mapTrainingToDb(
-        associatePayload.employee_id,
-        {
-          title:
-            formValues.trainingName.trim(),
-
-          assignedBy:
-            formValues.assignedBy,
-
-          status:
-            formValues.trainingStatus ||
-            "not_started",
-
-          startDate:
-            formValues.trainingStartDate ||
-            getTodayISO(),
-
-          completionDate:
-            formValues.trainingCompletionDate,
-
-          description:
-            formValues.trainingDescription,
-        }
-      );
-  }
-
-  await apiClient.post(
-    "/api/associates",
-    body
-  );
-
-  return associatePayload.employee_id;
-}
-
-/**
- * ============================================================
- * BULK CREATE ASSOCIATES
- * ============================================================
- *
- * .NET endpoint:
- *   POST /api/associates/bulk
- *   Body: AssociateDbPayload[]
- *   → 200 { employee_id: string }[]
- *
- * ============================================================
- */
-
-export async function bulkCreateAssociates(
-  rows
-) {
-  const payload = rows.map(
-    (row) =>
-      row.dbPayload
-        ? row.dbPayload
-        : mapAssociateToDb(
-            row.mapped ?? row
-          )
-  );
-
-  const data = await apiClient.post(
-    "/api/associates/bulk",
-    payload
-  );
-
-  return data ?? [];
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Sparkles, UserPlus } from "lucide-react";
+import { LayoutDashboard, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -8,7 +8,6 @@ function Navbar() {
   const location = useLocation();
 
   const isDashboard = location.pathname === "/";
-  const isAddPage = location.pathname === "/add-associate";
 
   return (
     <header className="glass-nav sticky top-0 z-50">
@@ -47,15 +46,6 @@ function Navbar() {
             Dashboard
           </Button>
 
-          <Button
-            variant={isAddPage ? "default" : "ghost"}
-            size="sm"
-            className={isAddPage ? "rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 shadow-md shadow-blue-500/25" : "rounded-xl"}
-            onClick={() => navigate("/add-associate")}
-          >
-            <UserPlus className="mr-2 h-4 w-4" />
-            Add Associate
-          </Button>
         </nav>
       </div>
     </header>

@@ -39,27 +39,6 @@ public sealed class AssociatesController : ControllerBase
         return result is null ? NotFound() : Ok(result);
     }
 
-    // GET /api/associates/:empId/exists
-    [HttpGet("{empId}/exists")]
-    [ProducesResponseType(typeof(ExistsDto), 200)]
-    public async Task<IActionResult> Exists(string empId, CancellationToken ct)
-    {
-        var exists = await _associates.ExistsAsync(empId, ct);
-        return Ok(new ExistsDto(exists));
-    }
-
-    // POST /api/associates
-    [HttpPost]
-    [ProducesResponseType(typeof(object), 201)]
-    [ProducesResponseType(400)]
-    public async Task<IActionResult> Create([FromBody] CreateAssociateRequest request, CancellationToken ct)
-    {
-        if (await _associates.ExistsAsync(request.EmpId, ct))
-            return BadRequest(new { error = "Employee ID already exists." });
-
-        var empId = await _associates.CreateAsync(request, ct);
-        return CreatedAtAction(nameof(GetByEmpId), new { empId }, new { emp_id = empId });
-    }
 
     // PUT /api/associates/:empId
     [HttpPut("{empId}")]
@@ -81,17 +60,4 @@ public sealed class AssociatesController : ControllerBase
         }
     }
 
-    // POST /api/associates/bulk
-    [HttpPost("bulk")]
-    [ProducesResponseType(typeof(BulkImportResultDto), 200)]
-    public async Task<IActionResult> BulkUpsert(
-        [FromBody] List<CreateAssociateRequest> rows,
-        CancellationToken ct)
-    {
-        if (rows is null || rows.Count == 0)
-            return BadRequest(new { error = "No rows provided." });
-
-        var result = await _associates.BulkUpsertAsync(rows, ct);
-        return Ok(result);
-    }
 }

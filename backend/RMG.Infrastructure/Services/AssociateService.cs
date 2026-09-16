@@ -12,10 +12,12 @@ namespace RMG.Infrastructure.Services;
 public sealed class AssociateService : IAssociateService
 {
     private readonly RmgDbContext _db;
+    private readonly IPracticeService _practiceService;
 
-    public AssociateService(RmgDbContext db)
+    public AssociateService(RmgDbContext db, IPracticeService practiceService)
     {
         _db = db;
+        _practiceService = practiceService;
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -28,6 +30,8 @@ public sealed class AssociateService : IAssociateService
         try
         {
             rows = await _db.Employees
+                .AsNoTracking()
+                .AsSplitQuery()
                 .Include(e => e.BenchStatuses)
                 .Include(e => e.Skills).ThenInclude(es => es.Skill)
                 .Include(e => e.Competencies).ThenInclude(ec => ec.Competency)
@@ -40,6 +44,8 @@ public sealed class AssociateService : IAssociateService
         catch
         {
             rows = await _db.Employees
+                .AsNoTracking()
+                .AsSplitQuery()
                 .Include(e => e.BenchStatuses)
                 .Include(e => e.Skills).ThenInclude(es => es.Skill)
                 .Include(e => e.Competencies).ThenInclude(ec => ec.Competency)
@@ -49,7 +55,17 @@ public sealed class AssociateService : IAssociateService
                 .ToListAsync(ct);
         }
 
-        return rows.Select(MapToListItem).ToList();
+        Dictionary<int, List<SubPracticeDto>> subPracticesByPractice = [];
+        try
+        {
+            var allSubs = await _practiceService.GetSubPracticesAsync(0, ct);
+            subPracticesByPractice = allSubs
+                .GroupBy(s => s.PracticeId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+        }
+        catch { }
+
+        return rows.Select(e => MapToListItem(e, subPracticesByPractice)).ToList();
     }
 
     public async Task<List<AssociateListItemDto>> GetForExportAsync(CancellationToken ct = default)
@@ -93,147 +109,14 @@ public sealed class AssociateService : IAssociateService
         }
         catch { }
 
-        return MapToDto(e, dbOpps, dbTrainings);
-    }
-
-    // ─────────────────────────────────────────────────────────────────
-    // EXISTS
-    // ─────────────────────────────────────────────────────────────────
-
-    public async Task<bool> ExistsAsync(string empId, CancellationToken ct = default)
-    {
-        var trimmed = empId.Trim();
-        return await _db.Employees.AnyAsync(e => e.EmployeeNumber == trimmed || e.EmployeeId.ToString() == trimmed, ct);
-    }
-
-    // ─────────────────────────────────────────────────────────────────
-    // CREATE
-    // ─────────────────────────────────────────────────────────────────
-
-    public async Task<string> CreateAsync(CreateAssociateRequest req, CancellationToken ct = default)
-    {
-        var nameParts = (req.Name ?? "").Trim().Split(' ', 2);
-        var firstName = nameParts.Length > 0 ? nameParts[0] : "";
-        var lastName  = nameParts.Length > 1 ? nameParts[1] : "";
-
-        var employee = new Employee
+        int? subPracticeId = null;
+        var comp = e.Competencies.FirstOrDefault();
+        if (comp?.CompetencyId > 0 && !string.IsNullOrWhiteSpace(comp.SubCompetency))
         {
-            EmployeeNumber  = req.EmpId.Trim(),
-            FirstName       = firstName,
-            LastName        = lastName,
-            Email           = req.Email?.Trim(),
-            Grade           = req.Grade,
-            ExperienceYears = req.ExperienceYears,
-            Location        = req.Location,
-            JoiningDate     = ParseDate(req.BenchStartDate),
-            IsActive        = true,
-            CreatedAt       = DateTime.UtcNow,
-            UpdatedAt       = DateTime.UtcNow
-        };
-
-        _db.Employees.Add(employee);
-        await _db.SaveChangesAsync(ct);
-
-        // Bench status
-        var benchStatus = new EmployeeBenchStatus
-        {
-            EmployeeId           = employee.EmployeeId,
-            Status               = NormalizeStatusToDb(req.Status),
-            BenchStartDate       = ParseDate(req.BenchStartDate),
-            AvailableFrom        = ParseDate(req.BenchStartDate),
-            IsCurrentlyAvailable = req.Status.Equals("Available", StringComparison.OrdinalIgnoreCase),
-            Reason               = req.Comments,
-            UpdatedAt            = DateTime.UtcNow
-        };
-        _db.EmployeeBenchStatuses.Add(benchStatus);
-
-        // Competency / Practice mapping
-        if (req.PracticeId.HasValue && req.PracticeId.Value > 0)
-        {
-            _db.EmployeeCompetencies.Add(new EmployeeCompetency
-            {
-                EmployeeId    = employee.EmployeeId,
-                CompetencyId  = req.PracticeId.Value,
-                SubCompetency = null,
-                SourceSystem  = "RMG",
-                CreatedAt     = DateTime.UtcNow,
-                UpdatedAt     = DateTime.UtcNow
-            });
+            subPracticeId = await ResolveSubPracticeIdAsync(comp.CompetencyId, comp.SubCompetency, ct);
         }
 
-        // Skills mapping
-        if (!string.IsNullOrWhiteSpace(req.Skills))
-        {
-            var skillNames = req.Skills.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            foreach (var skillName in skillNames)
-            {
-                var existingSkill = await _db.Skills.FirstOrDefaultAsync(s => s.SkillName.ToLower() == skillName.ToLower(), ct);
-                if (existingSkill is null)
-                {
-                    existingSkill = new Skill { SkillName = skillName, IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
-                    _db.Skills.Add(existingSkill);
-                    await _db.SaveChangesAsync(ct);
-                }
-
-                _db.EmployeeSkills.Add(new EmployeeSkill
-                {
-                    EmployeeId       = employee.EmployeeId,
-                    SkillId          = existingSkill.SkillId,
-                    ExperienceYears  = req.ExperienceYears,
-                    ProficiencyLevel = "Intermediate",
-                    IsPrimary        = true,
-                    SourceSystem     = "RMG",
-                    CreatedAt        = DateTime.UtcNow,
-                    UpdatedAt        = DateTime.UtcNow
-                });
-            }
-        }
-
-        // Seed initial opportunity if provided
-        if (!string.IsNullOrWhiteSpace(req.Opportunity))
-        {
-            var oppId = Guid.NewGuid();
-            var opp = new Opportunity
-            {
-                OpportunityId   = oppId,
-                EmployeeId      = employee.EmployeeId,
-                EmployeeNumber  = employee.EmployeeNumber,
-                OpportunityName = req.Opportunity,
-                OpportunityDate = ParseDate(req.AllocationDate) ?? benchStatus.BenchStartDate,
-                Stage           = req.Stage ?? "Customer Evaluation",
-                Outcome         = req.Stage ?? "Customer Evaluation",
-                Notes           = req.Comments,
-                Status          = "progress",
-                CreatedAt       = DateTime.UtcNow,
-                UpdatedAt       = DateTime.UtcNow
-            };
-            try { _db.Opportunities.Add(opp); } catch { }
-        }
-
-        // Seed initial training if provided
-        if (!string.IsNullOrWhiteSpace(req.TrainingName))
-        {
-            var trainId = Guid.NewGuid();
-            var tr = new Training
-            {
-                TrainingId      = trainId,
-                EmployeeId      = employee.EmployeeId,
-                EmployeeNumber  = employee.EmployeeNumber,
-                TrainingTopic   = req.TrainingName,
-                StartDate       = ParseDate(req.TrainingStartDate) ?? benchStatus.BenchStartDate,
-                CompletionDate  = ParseDate(req.TrainingCompletionDate),
-                Status          = req.TrainingStatus ?? "Not started",
-                AssignedBy      = req.TrainingAssignedBy,
-                Notes           = req.TrainingDescription,
-                CreatedAt       = DateTime.UtcNow,
-                UpdatedAt       = DateTime.UtcNow
-            };
-            try { _db.Trainings.Add(tr); } catch { }
-        }
-
-        await _db.SaveChangesAsync(ct);
-
-        return employee.EmployeeNumber;
+        return MapToDto(e, dbOpps, dbTrainings, subPracticeId);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -269,75 +152,43 @@ public sealed class AssociateService : IAssociateService
             bench.UpdatedAt            = DateTime.UtcNow;
         }
 
+        string? resolvedSubPractice = await ResolveSubPracticeNameAsync(req.PracticeId, req.SubPracticeId, req.SubPracticeName, ct);
+
         if (req.PracticeId.HasValue && req.PracticeId.Value > 0)
         {
             var comp = employee.Competencies.FirstOrDefault();
             if (comp is not null)
             {
-                comp.CompetencyId = req.PracticeId.Value;
-                comp.UpdatedAt    = DateTime.UtcNow;
+                comp.CompetencyId  = req.PracticeId.Value;
+                comp.SubCompetency = resolvedSubPractice;
+                comp.UpdatedAt     = DateTime.UtcNow;
             }
             else
             {
                 _db.EmployeeCompetencies.Add(new EmployeeCompetency
                 {
-                    EmployeeId   = employee.EmployeeId,
-                    CompetencyId = req.PracticeId.Value,
-                    SourceSystem = "RMG",
-                    CreatedAt    = DateTime.UtcNow,
-                    UpdatedAt    = DateTime.UtcNow
+                    EmployeeId    = employee.EmployeeId,
+                    CompetencyId  = req.PracticeId.Value,
+                    SubCompetency = resolvedSubPractice,
+                    SourceSystem  = "RMG",
+                    CreatedAt     = DateTime.UtcNow,
+                    UpdatedAt     = DateTime.UtcNow
                 });
+            }
+        }
+        else if (req.PracticeId is null or 0)
+        {
+            var comp = employee.Competencies.FirstOrDefault();
+            if (comp is not null)
+            {
+                comp.SubCompetency = null;
+                comp.UpdatedAt     = DateTime.UtcNow;
             }
         }
 
         await _db.SaveChangesAsync(ct);
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // BULK UPSERT
-    // ─────────────────────────────────────────────────────────────────
-
-    public async Task<BulkImportResultDto> BulkUpsertAsync(List<CreateAssociateRequest> rows, CancellationToken ct = default)
-    {
-        int created = 0, updated = 0, skipped = 0;
-        var errors = new List<BulkImportErrorDto>();
-
-        foreach (var req in rows)
-        {
-            try
-            {
-                var trimmed = req.EmpId?.Trim();
-                if (string.IsNullOrWhiteSpace(trimmed))
-                {
-                    skipped++;
-                    continue;
-                }
-
-                if (await ExistsAsync(trimmed, ct))
-                {
-                    await UpdateAsync(trimmed, new UpdateAssociateRequest(
-                        req.Name ?? "", req.Phone, req.Email, req.Status, req.Grade,
-                        req.BenchStartDate, req.LwdDate, req.AllocationDate,
-                        req.ExperienceYears, req.Skills, req.Location,
-                        req.ReleasedCustomer, req.Opportunity, req.Stage,
-                        req.Comments, req.PracticeId, req.SubPracticeId
-                    ), ct);
-                    updated++;
-                }
-                else
-                {
-                    await CreateAsync(req, ct);
-                    created++;
-                }
-            }
-            catch (Exception ex)
-            {
-                errors.Add(new BulkImportErrorDto(req.EmpId ?? "", req.Name ?? "", ex.Message));
-            }
-        }
-
-        return new BulkImportResultDto(created, updated, skipped, errors);
-    }
 
     // ─────────────────────────────────────────────────────────────────
     // MAPPERS & HELPERS
@@ -377,7 +228,33 @@ public sealed class AssociateService : IAssociateService
     private static DateOnly? ParseDate(string? s) =>
         DateOnly.TryParse(s, out var d) ? d : null;
 
-    private static AssociateListItemDto MapToListItem(Employee e)
+    private async Task<string?> ResolveSubPracticeNameAsync(int? practiceId, int? subPracticeId, string? subPracticeName, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(subPracticeName))
+            return subPracticeName.Trim();
+
+        if (practiceId.HasValue && practiceId.Value > 0 && subPracticeId.HasValue && subPracticeId.Value > 0)
+        {
+            var subs = await _practiceService.GetSubPracticesAsync(practiceId.Value, ct);
+            var match = subs.FirstOrDefault(s => s.Id == subPracticeId.Value);
+            if (match != null)
+                return match.Name;
+        }
+
+        return null;
+    }
+
+    private async Task<int?> ResolveSubPracticeIdAsync(int? practiceId, string? subPracticeName, CancellationToken ct)
+    {
+        if (!practiceId.HasValue || practiceId.Value <= 0 || string.IsNullOrWhiteSpace(subPracticeName))
+            return null;
+
+        var subs = await _practiceService.GetSubPracticesAsync(practiceId.Value, ct);
+        var match = subs.FirstOrDefault(s => string.Equals(s.Name, subPracticeName.Trim(), StringComparison.OrdinalIgnoreCase));
+        return match?.Id;
+    }
+
+    private static AssociateListItemDto MapToListItem(Employee e, Dictionary<int, List<SubPracticeDto>>? subPracticesByPractice = null)
     {
         var bench = e.BenchStatuses.FirstOrDefault();
         var comp  = e.Competencies.FirstOrDefault();
@@ -400,6 +277,13 @@ public sealed class AssociateService : IAssociateService
                     ?? inMemOpp?.Stage
                     ?? (proj?.IsActive == true ? "Active" : null);
 
+        int? subPracticeId = null;
+        if (comp?.CompetencyId > 0 && !string.IsNullOrWhiteSpace(comp.SubCompetency) && subPracticesByPractice != null && subPracticesByPractice.TryGetValue(comp.CompetencyId, out var subs))
+        {
+            var match = subs.FirstOrDefault(s => string.Equals(s.Name, comp.SubCompetency.Trim(), StringComparison.OrdinalIgnoreCase));
+            subPracticeId = match?.Id;
+        }
+
         return new AssociateListItemDto(
             EmpId:           e.EmployeeNumber,
             Name:            e.FullName,
@@ -412,13 +296,13 @@ public sealed class AssociateService : IAssociateService
             Stage:           oppStage,
             PracticeId:      comp?.CompetencyId,
             PracticeName:    comp?.Competency?.Name,
-            SubPracticeId:   comp?.EmployeeCompetencyId,
+            SubPracticeId:   subPracticeId,
             SubPracticeName: comp?.SubCompetency,
             AllocationDate:  FormatDate(proj?.StartDate)
         );
     }
 
-    private static AssociateDto MapToDto(Employee e, List<Opportunity>? databaseOpps = null, List<Training>? databaseTrainings = null)
+    private static AssociateDto MapToDto(Employee e, List<Opportunity>? databaseOpps = null, List<Training>? databaseTrainings = null, int? resolvedSubPracticeId = null)
     {
         var bench = e.BenchStatuses.FirstOrDefault();
         var comp  = e.Competencies.FirstOrDefault();
@@ -522,7 +406,7 @@ public sealed class AssociateService : IAssociateService
             Comments:         bench?.Reason,
             PracticeId:       comp?.CompetencyId,
             PracticeName:     comp?.Competency?.Name,
-            SubPracticeId:    comp?.EmployeeCompetencyId,
+            SubPracticeId:    resolvedSubPracticeId,
             SubPracticeName:  comp?.SubCompetency,
             BenchDays:        CalcBenchDays(bench?.BenchStartDate),
             UpdatedAt:        e.UpdatedAt,

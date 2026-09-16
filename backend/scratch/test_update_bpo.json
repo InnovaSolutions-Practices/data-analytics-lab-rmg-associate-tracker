@@ -1,0 +1,11 @@
+{
+  "name": "John Doe",
+  "status": "Available",
+  "grade": "L3B",
+  "practice_id": 9,
+  "sub_practice_id": 34,
+  "sub_practice_name": "Buisness Process Operations",
+  "skills": "SQL, Springbot, Java",
+  "opportunity": "Smartcomm",
+  "stage": "Customer Evaluation"
+}

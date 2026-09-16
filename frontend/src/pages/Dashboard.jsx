@@ -3,7 +3,6 @@ import DashboardStats from "../components/DashboardStats";
 import AssociateTable from "../components/AssociateTable";
 import TableSkeleton from "../components/TableSkeleton";
 import EmptyState from "../components/EmptyState";
-import BulkUploadDialog from "../components/BulkUploadDialog";
 import DownloadAssociatesDialog from "../components/DownloadAssociatesDialog";
 import PageShell from "../components/layout/PageShell";
 
@@ -20,8 +19,6 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Import dialog
-  const [importOpen, setImportOpen] = useState(false);
 
   // Download dialog
   const [downloadOpen, setDownloadOpen] = useState(false);
@@ -96,17 +93,7 @@ function Dashboard() {
         total={associates.length}
         totalRecords={associates.length}
         onClearFilters={handleClearFilters}
-        onImportClick={() => setImportOpen(true)}
         onDownloadClick={handleDownloadAssociates}
-      />
-
-      {/* ======================================================
-          IMPORT DIALOG
-          ====================================================== */}
-      <BulkUploadDialog
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        onSuccess={loadAssociates}
       />
 
       {/* ======================================================
@@ -177,11 +164,7 @@ function Dashboard() {
           />
         ) : (
           !error && (
-            <EmptyState
-              onImportClick={() =>
-                setImportOpen(true)
-              }
-            />
+            <EmptyState />
           )
         )}
       </div>

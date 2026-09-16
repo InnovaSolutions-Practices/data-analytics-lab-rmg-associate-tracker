@@ -8,39 +8,128 @@ using System.Collections.Concurrent;
 namespace RMG.Infrastructure.Services;
 
 /// <summary>
-/// Practice service mapping to dbo.Competency and dbo.EmployeeCompetency.
+/// Practice service mapping to dbo.Competency and dbo.SubPractice with canonical catalog fallback.
 /// </summary>
 public sealed class PracticeService : IPracticeService
 {
     private readonly RmgDbContext _db;
     public PracticeService(RmgDbContext db) => _db = db;
 
+    // Rigid Canonical Practices and SubPractices catalog
+    public static readonly Dictionary<int, (string PracticeName, string[] SubPractices)> CanonicalCatalog = new()
+    {
+        [4] = ("Digital Product Engineering", new[]
+        {
+            "Experience Engineering (UX/CX)",
+            "DevOps & Release Engineering",
+            "Legacy",
+            "App Development",
+            "Applied AI Engineering",
+            "Content Management",
+            "Project Management"
+        }),
+        [5] = ("Digital Assurance", new[]
+        {
+            "Functional Testing",
+            "Automation Testing",
+            "Performance Testing",
+            "Security Testing",
+            "AI Powered Test Automation"
+        }),
+        [6] = ("Cloud & Infrastructure", new[]
+        {
+            "Cloud Engineering (App + Platform Eng.)",
+            "Cloud Infrastructure Services",
+            "Cloud Migration & Modernization",
+            "Cloud Data & AI",
+            "Cloud Integration & Event Streaming",
+            "Cloud DevOps & SRE",
+            "Cloud Security & Governance",
+            "Cloud FinOps",
+            "Cybersecurity",
+            "Helpdesk & Digital Workplace Services"
+        }),
+        [7] = ("Data and Analytics", new[]
+        {
+            "Data Modernization",
+            "Data Engineering",
+            "Data Visualization & Reporting",
+            "Data Science",
+            "DataOps"
+        }),
+        [8] = ("Enterprise Applications", new[]
+        {
+            "Sales Force",
+            "Microsoft D356",
+            "Service Now",
+            "Pega"
+        }),
+        [9] = ("Digital Business Consulting", new[]
+        {
+            "Business Analyst",
+            "Industry Experts (SME's)",
+            "Buisness Process Operations"
+        })
+    };
+
     public async Task<List<PracticeDto>> GetAllAsync(CancellationToken ct = default)
     {
-        var competencies = await _db.Competencies
-            .Where(c => c.IsActive)
-            .OrderBy(c => c.Name)
-            .ToListAsync(ct);
+        try
+        {
+            var competencies = await _db.Competencies
+                .Where(c => c.IsActive && c.CompetencyId >= 4 && c.CompetencyId <= 9)
+                .OrderBy(c => c.CompetencyId)
+                .ToListAsync(ct);
 
-        return competencies.Select(c => new PracticeDto(c.CompetencyId, c.Name, c.IsActive)).ToList();
+            if (competencies.Count > 0)
+            {
+                return competencies.Select(c => new PracticeDto(c.CompetencyId, c.Name, c.IsActive)).ToList();
+            }
+        }
+        catch
+        {
+            // Fall back to canonical catalog
+        }
+
+        return CanonicalCatalog.Select(kv => new PracticeDto(kv.Key, kv.Value.PracticeName, true)).ToList();
     }
 
     public async Task<List<SubPracticeDto>> GetSubPracticesAsync(int practiceId, CancellationToken ct = default)
     {
-        var query = _db.EmployeeCompetencies.AsQueryable();
-        if (practiceId > 0)
+        try
         {
-            query = query.Where(ec => ec.CompetencyId == practiceId);
+            var query = _db.SubPractices.Where(sp => sp.IsActive);
+            if (practiceId > 0)
+            {
+                query = query.Where(sp => sp.CompetencyId == practiceId);
+            }
+
+            var subs = await query
+                .OrderBy(sp => sp.CompetencyId)
+                .ThenBy(sp => sp.SubPracticeId)
+                .ToListAsync(ct);
+
+            if (subs.Count > 0)
+            {
+                return subs.Select(sp => new SubPracticeDto(sp.SubPracticeId, sp.CompetencyId, sp.Name, sp.IsActive)).ToList();
+            }
+        }
+        catch
+        {
+            // Fall back to canonical catalog
         }
 
-        var subs = await query
-            .Where(ec => !string.IsNullOrEmpty(ec.SubCompetency))
-            .Select(ec => new { ec.CompetencyId, ec.SubCompetency })
-            .Distinct()
-            .OrderBy(s => s.SubCompetency)
-            .ToListAsync(ct);
-
-        return subs.Select((item, idx) => new SubPracticeDto(idx + 1, item.CompetencyId, item.SubCompetency!, true)).ToList();
+        var list = new List<SubPracticeDto>();
+        int idCounter = 1;
+        foreach (var (compKey, data) in CanonicalCatalog)
+        {
+            if (practiceId > 0 && compKey != practiceId) continue;
+            foreach (var subName in data.SubPractices)
+            {
+                list.Add(new SubPracticeDto(idCounter++, compKey, subName, true));
+            }
+        }
+        return list;
     }
 }
 
